@@ -12,7 +12,9 @@ const products = [
 
 async function main() {
   for (const [index, product] of products.entries()) {
-    await prisma.product.upsert({ where: { slug: product.slug }, update: { ...product, sortOrder: index, featured: index === 0 ? 'FEATURED' : 'NONE', ctaText: 'Ver consulta' }, create: { ...product, sortOrder: index, featured: index === 0 ? 'FEATURED' : 'NONE', ctaText: 'Ver consulta' } });
+    // Não-destrutivo: cria o produto se não existir, mas nunca sobrescreve
+    // dados editados no admin (features, descrição, preço, ordem, etc.).
+    await prisma.product.upsert({ where: { slug: product.slug }, update: {}, create: { ...product, sortOrder: index, featured: index === 0 ? 'FEATURED' : 'NONE', ctaText: 'Ver consulta' } });
   }
   const sections = [
     { type: 'hero', name: 'Hero principal', sortOrder: 0, settings: { status: 'active' } },
