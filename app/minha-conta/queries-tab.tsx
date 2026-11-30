@@ -84,6 +84,7 @@ export default function QueriesTab({ queries, loading, onReload, onNewQuery }: {
           ? `Você tem ${pendingCount} pedido(s) aguardando pagamento. Continue de onde parou ou exclua para recomeçar.`
           : 'Acompanhe seus pedidos, continue pagamentos pendentes e baixe seus relatórios.'}
       </p>
+      <p className="customer-query-guidance"><Check size={16} /> Escolha uma consulta para continuar.</p>
 
       {loading ? (
         <div className="customer-empty-card"><Clock3 size={22} /> Carregando seu histórico…</div>
