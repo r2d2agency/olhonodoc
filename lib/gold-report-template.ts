@@ -140,6 +140,7 @@ export const MODEL_HTML_TEMPLATE = `
   /* Layout especificação */
   .spec-2col .campos{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
   .spec-titulo{font-weight:800;font-size:11.5px;text-transform:uppercase;margin:10px 0 6px;color:var(--texto)}
+  .spec-mini-bloco{border:1px solid var(--borda-2);border-left:4px solid var(--verde);border-radius:6px;padding:9px 12px;margin:6px 0 10px;background:var(--fundo-card);break-inside:avoid}.spec-mini-bloco.atencao{border-left-color:var(--amarelo-borda);background:#fffbeb}.spec-mini-bloco .linha{display:flex;gap:8px;padding:3px 0;border-bottom:1px dotted var(--borda);font-size:10.5px}.spec-mini-bloco .linha:last-child{border-bottom:0}.spec-mini-bloco .linha b{flex:0 0 42%;color:var(--muted);font-weight:700}.spec-mini-bloco .linha span{flex:1;min-width:0;overflow-wrap:anywhere}
   .spec-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
   .dup-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 16px;padding:10px 0;font-size:10.5px;line-height:1.5}
   .dup-grid b{color:#17394c}
@@ -511,6 +512,11 @@ export const MODEL_HTML_TEMPLATE = `
       var blocoTitulo = function (texto, cor) {
         return '<div class="spec-titulo"' + (cor ? ' style="color:' + cor + '"' : '') + '>' + esc(texto) + '</div>';
       };
+      var miniBloco = function (linhas, atencao) {
+        return '<div class="spec-mini-bloco' + (atencao ? ' atencao' : '') + '">' + linhas.map(function (par) {
+          return '<div class="linha"><b>' + esc(par[0]) + '</b><span>' + esc(par[1]) + '</span></div>';
+        }).join('') + '</div>';
+      };
 
       // 3. Dados de Fabricação
       if (s.fabricacao && s.fabricacao.length) h.push(secao("carro", "Dados de Fabricação do Veículo", campos(s.fabricacao), { classe: 'spec-3col' }));
@@ -680,8 +686,10 @@ export const MODEL_HTML_TEMPLATE = `
         '<div class="texto-formatado">' + (s.eventoCorporativo.consta ? 'CONSTA EVENTO CORPORATIVO' : 'NÃO CONSTA EVENTO CORPORATIVO / REMARKETING AUTOMOTIVO PARA A PLACA ' + s.placa.replace(/-/g, '') + ' NAS BASES CONSULTADAS') + '</div>' +
         blocoTitulo('HISTÓRICO DE VENDA DIRETA POR MAIOR OFERTA', s.vendaDireta.consta ? 'var(--vermelho)' : 'var(--verde)') +
         '<div class="texto-formatado">' + (s.vendaDireta.consta ? 'CONSTA HISTÓRICO DE VENDA DIRETA' : 'NÃO CONSTA HISTÓRICO DE VENDA DIRETA PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS') + '</div>' +
-        (!s.essencial ? (blocoTitulo('HISTÓRICO DE COMERCIALIZAÇÃO POR BANCO OU SEGURADORA', s.comercializacao.consta ? 'var(--amarelo-borda)' : 'var(--verde)') +
-        '<div class="texto-formatado">' + (s.comercializacao.consta ? 'CONSTA COMERCIALIZAÇÃO PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS' : 'NÃO CONSTA COMERCIALIZAÇÃO PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS') + '</div>') : '')));
+        (!s.essencial ? miniBloco([
+          ['HISTÓRICO DE COMERCIALIZAÇÃO POR BANCO OU SEGURADORA', s.comercializacao.consta ? 'CONSTA COMERCIALIZAÇÃO PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS' : 'NÃO CONSTA COMERCIALIZAÇÃO PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS'],
+          ['Mensagem', d.comercializacao && d.comercializacao.texto ? d.comercializacao.texto : 'Não informado']
+        ], s.comercializacao.consta) : '')));
 
       // 27 FIPE
       if (d.historicoFipe && !vazio(d.historicoFipe) && typeof d.historicoFipe === 'object' && !Array.isArray(d.historicoFipe) && d.historicoFipe.historico) {
