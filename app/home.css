@@ -431,8 +431,11 @@
   width: 100%;
   height: 405px;
   border-radius: 23px;
-  background-image: url('https://images.unsplash.com/photo-1494976388531-d1058494cdd8?auto=format&fit=crop&w=1200&q=82');
-  box-shadow: 0 32px 60px rgb(14 48 80 / 16%);
+  background-image: url('/hero-consulta-demonstrativa.png');
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-color: transparent;
+  box-shadow: none;
 }
 
 .home-shell .floating {
