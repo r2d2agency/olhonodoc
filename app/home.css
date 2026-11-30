@@ -1467,13 +1467,7 @@
 
 .testimonial-person img,.testimonial-person span{width:48px !important;height:48px !important;flex:0 0 48px}
 
-/* Imagem da hero: sem máscara/cortes e flutuantes deslocados */
+/* Imagem da hero: sem máscara/cortes */
 .home-shell .hero-grid{overflow:visible}
 .home-shell .visual{overflow:visible}
-.home-shell img.car-photo{display:block;width:100%;height:auto;max-width:100%;object-fit:contain;background:transparent;border-radius:0;box-shadow:none}
-.home-shell .fl1{left:-70px}
-.home-shell .fl2{right:0}
-@media(max-width:900px){
-  .home-shell .fl1{left:0;top:-14px}
-  .home-shell .fl2{right:0;bottom:-12px}
-}
+.home-shell img.car-photo{display:block;width:100%;height:auto;max-width:100%;object-fit:contain;background:transparent;border-radius:0;box-shadow:none;clip-path:none;-webkit-mask-image:none;mask-image:none}

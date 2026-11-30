@@ -66,8 +66,6 @@ export default async function Home() {
             </div>
             <div className="visual">
               <img className="car-photo" src="/hero-consulta-demonstrativa.png" alt="Consulta demonstrativa: histórico, leilão, restrições e roubo/furto"/>
-              <div className="floating fl1"><strong><span className="dot" />Histórico do veículo</strong><p>Conheça registros disponíveis antes de comprar.</p></div>
-              <div className="floating fl2"><strong>Mais informação, menos dúvida</strong><p>Compare os dados antes de negociar.</p></div>
             </div>
           </div>
         </section>
