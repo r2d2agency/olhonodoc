@@ -427,14 +427,15 @@
   background-size: cover;
 }
 
-.home-shell .car-photo {
+.home-shell .car-photo,
+.home-shell img.car-photo {
   width: 100%;
-  height: 405px;
-  border-radius: 23px;
-  background-image: url('/hero-consulta-demonstrativa.png');
-  background-size: contain;
-  background-repeat: no-repeat;
+  height: auto;
+  max-height: 480px;
+  object-fit: contain;
+  background-image: none;
   background-color: transparent;
+  border-radius: 0;
   box-shadow: none;
 }
 
@@ -463,7 +464,7 @@
 
 .home-shell .fl1 {
   top: 14px;
-  left: -22px;
+  left: -90px;
 }
 
 .home-shell .fl2 {
@@ -1465,3 +1466,14 @@
 @media(max-width:560px){.need-row{align-items:flex-start;flex-direction:column;gap:4px}.need-row strong{align-self:flex-start}}
 
 .testimonial-person img,.testimonial-person span{width:48px !important;height:48px !important;flex:0 0 48px}
+
+/* Imagem da hero: sem máscara/cortes e flutuantes deslocados */
+.home-shell .hero-grid{overflow:visible}
+.home-shell .visual{overflow:visible}
+.home-shell img.car-photo{display:block;width:100%;height:auto;max-width:100%;object-fit:contain;background:transparent;border-radius:0;box-shadow:none}
+.home-shell .fl1{left:-70px}
+.home-shell .fl2{right:0}
+@media(max-width:900px){
+  .home-shell .fl1{left:0;top:-14px}
+  .home-shell .fl2{right:0;bottom:-12px}
+}
