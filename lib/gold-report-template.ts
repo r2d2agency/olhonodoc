@@ -162,7 +162,7 @@ export const MODEL_HTML_TEMPLATE = `
   .spec-validacao b{color:var(--verde-escuro);font-size:11px}
   .spec-validacao small{color:var(--texto-2);font-size:9px;overflow-wrap:anywhere}
   .spec-selos{display:flex;gap:12px;justify-content:center;margin:18px 0 8px;flex-wrap:wrap}
-  .selo{border:2px solid var(--verde);color:var(--verde-escuro);font-weight:800;font-size:11px;padding:6px 14px;border-radius:20px}
+  .selo{border:2px solid var(--verde);color:var(--verde-escuro);font-weight:800;font-size:11px;padding:6px 14px;border-radius:20px;display:inline-flex;align-items:center;gap:7px}.selo svg{width:13px;height:13px;fill:currentColor}
   .spec-fim{text-align:center;font-weight:800;font-size:13px;margin:10px 0 16px;letter-spacing:1px}
 
   .gauge-box{background:var(--fundo-card);border:1px solid var(--borda-2);border-radius:12px;padding:24px 10px 16px;text-align:center;margin-bottom:16px}
@@ -491,10 +491,10 @@ export const MODEL_HTML_TEMPLATE = `
       var selosHtml = (d.spec.selos || []).map(function (texto) {
         var amarelo = typeof texto === 'string' && texto.indexOf('@AMARELO@') === 0;
         var label = amarelo ? texto.slice(9) : texto;
-        return '<div class="alerta' + (amarelo ? ' atencao' : '') + '"><span>' + esc(label) + '</span></div>';
+        return '<div class="alerta' + (amarelo ? ' atencao' : '') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2 22h20L12 2zm0 7 7 12H5l7-12zm-1 4v4h2v-4h-2zm0 5h2v2h-2v-2z"/></svg><span>' + esc(label) + '</span></div>';
       }).join('');
-      if (d.spec.acidenteAvaria) selosHtml += '<div class="alerta"><span>ALERTA DE ACIDENTE / AVARIA</span></div>';
-      if (d.spec.csv) selosHtml += '<div class="alerta atencao csv-selo"><span>CONSTA CERTIFICADO DE SEGURANÇA VEICULAR</span></div>';
+      if (d.spec.acidenteAvaria) selosHtml += '<div class="alerta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2 22h20L12 2zm0 7 7 12H5l7-12zm-1 4v4h2v-4h-2zm0 5h2v2h-2v-2z"/></svg><span>ALERTA DE ACIDENTE / AVARIA</span></div>';
+      if (d.spec.csv) selosHtml += '<div class="alerta atencao csv-selo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2 22h20L12 2zm0 7 7 12H5l7-12zm-1 4v4h2v-4h-2zm0 5h2v2h-2v-2z"/></svg><span>CONSTA CERTIFICADO DE SEGURANÇA VEICULAR</span></div>';
       h.push('<div class="alertas">' + selosHtml + '</div>');
     } else if (!d.spec && !vazio(d.alertas)) {
       h.push('<div class="alertas">' + d.alertas.map(function (a) {
