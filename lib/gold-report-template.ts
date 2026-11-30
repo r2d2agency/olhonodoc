@@ -141,6 +141,8 @@ export const MODEL_HTML_TEMPLATE = `
   .spec-2col .campos{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
   .spec-titulo{font-weight:800;font-size:11.5px;text-transform:uppercase;margin:10px 0 6px;color:var(--texto)}
   .spec-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .dup-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 16px;padding:10px 0;font-size:10.5px;line-height:1.5}
+  .dup-grid b{color:#17394c}
   .spec-card{background:var(--fundo-card);border:1px solid var(--borda-2);border-radius:6px;padding:10px;font-size:10.5px;line-height:1.6;break-inside:avoid}
   .spec-card b{color:var(--muted);font-weight:600}
   .spec-pares{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;font-size:11px}
@@ -543,7 +545,7 @@ export const MODEL_HTML_TEMPLATE = `
       }).join('') + '</div>'));
 
       // 9 + 10
-      h.push(secao("mapa", "Base estadual (Cortesia)", campos(s.baseEstadual) +
+      h.push(secao("mapa", "Base estadual (Cortesia)", s.estadualIndisponivel ? '<div class="v"><b>' + esc(s.estadualIndisponivel) + '</b></div>' : campos(s.baseEstadual) +
         (s.proprietario ? '<div class="bloco" style="margin-top:12px"><div class="l">Proprietário Atual</div><div class="v">' + esc(s.proprietario) + '</div></div>' : ''), { classe: 'spec-2col' }));
 
       // 11
@@ -573,9 +575,9 @@ export const MODEL_HTML_TEMPLATE = `
 
       // 16
       h.push(secao("info", "Duplicidade de Motor", (s.duplicidades && s.duplicidades.length)
-        ? '<div class="spec-cards">' + s.duplicidades.map(function (d) {
-            return '<div class="spec-card"><div><b>Placa:</b> ' + esc(d.placa) + '</div><div><b>Chassi:</b> ' + esc(d.chassi) + '</div><div><b>Marca/Modelo:</b> ' + esc(d.marcaModelo) + '</div><div><b>Cor:</b> ' + esc(d.cor) + '</div><div><b>UF:</b> ' + esc(d.uf) + '</div><div><b>Ano:</b> ' + esc(d.ano) + '</div></div>';
-          }).join('') + '</div>'
+        ? s.duplicidades.map(function (d) {
+            return '<div class="spec-titulo">' + esc(d.veiculo || 'Veículo') + '</div><div class="dup-grid"><div><b>Placa:</b> ' + esc(d.placa) + '</div><div><b>Chassi:</b> ' + esc(d.chassi) + '</div><div><b>UF:</b> ' + esc(d.uf) + '</div><div><b>Situação:</b> ' + esc(d.situacao) + '</div><div><b>UF origem:</b> ' + esc(d.ufOrigem) + '</div><div><b>UF faturado:</b> ' + esc(d.ufFaturado) + '</div><div><b>Cor:</b> ' + esc(d.cor) + '</div><div><b>Motor:</b> ' + esc(d.motor) + '</div><div><b>Marca:</b> ' + esc(d.marca) + '</div><div><b>Modelo:</b> ' + esc(d.modelo) + '</div><div><b>Ano modelo:</b> ' + esc(d.anoModelo) + '</div><div><b>Ano fabricação:</b> ' + esc(d.anoFabricacao) + '</div></div>';
+          }).join('')
         : '<div class="v" style="font-weight:700">NÃO CONSTAM OCORRÊNCIAS</div><div class="texto-formatado">Não encontramos nas nossas bases de dados registros de duplicidade com este número de motor.</div>'));
 
       // 17 — Detran
@@ -607,6 +609,7 @@ export const MODEL_HTML_TEMPLATE = `
       if (s.comunicacaoVenda) h.push(secao("venda", "Comunicação de venda", '<div class="v">' + esc(s.comunicacaoVenda) + '</div>'));
       if (s.recall) h.push(secao("recall", "Recall", '<div class="v">' + esc(s.recall) + '</div>'));
       if (!s.essencial) h.push(secao("triangulo", "Informações de indício de sinistro (Cortesia)", '<div class="v">' + esc(s.indicioSinistro) + '</div>'));
+      if (s.acidenteAvaria) h.push(secao("triangulo", "Histórico de acidente / avaria (Cortesia)", '<div class="v"><b>' + esc(s.acidenteAvaria) + '</b></div>'));
 
       // 18 — Renajud Detalhado (tabela PROCESSOS)
       if (d.detalhamentoRenajud) {

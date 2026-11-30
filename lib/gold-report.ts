@@ -385,13 +385,13 @@ export function buildData(response: CompanyResponse, plate: string, status: stri
     alertas.push({ icone: 'roubo', texto, tipo: 'alerta' });
   }
 
-  // Restrições judiciais — só considera campos com conteúdo efetivamente positivo
-  const restKeys = Object.keys(est).filter(k => /restric|renajud|renainf|judicial/i.test(k));
+  // Restrição judicial — somente campos efetivamente judiciais e positivos.
+  // Campos como restricaoRenainf ou restricaoFinanceira não são judiciais.
+  const restKeys = Object.keys(est).filter(k => /judicial|renajud/i.test(k));
   const hasRestricao = restKeys.some(k => {
     const v = est[k];
     if (isBlank(v) || nadaConsta(v)) return false;
     const u = upper(v);
-    // "0,00", "0", "N/D" e valores numéricos zero não são restrição
     if (/^0([.,]0+)?$/.test(u) || u === 'N/D' || u === 'NA') return false;
     return true;
   });
@@ -829,15 +829,22 @@ export function buildData(response: CompanyResponse, plate: string, status: stri
   const dupRaw = asRecord(asRecord(dupMotor).duplicidades).duplicidade;
   const dupArr = Array.isArray(dupRaw) ? dupRaw : [];
   const chassiConsulta = norm(bin.chassi || est.chassi);
+  const maskChassi = (v: unknown) => { const s = norm(v); return s.length > 9 ? '*'.repeat(s.length - 9) + s.slice(-9) : s; };
   const duplicidades = dupArr.map((item: unknown) => asRecord(item))
-    .filter(d => compareKey(d.chassi) !== compareKey(chassiConsulta))
-    .map(d => ({
+    .map((d, index) => ({
+      veiculo: `Veículo ${index + 1}`,
       placa: plateWithDash(d.placa),
-      chassi: norm(d.chassi),
-      marcaModelo: norm(d.marca) + ' / ' + norm(d.modelo),
-      cor: norm(d.cor),
+      ufOrigem: norm(d.ufOrigem || d.UfDeOrigem || d.Uf || d.uf),
+      marca: norm(d.marca),
+      chassi: maskChassi(d.chassi),
+      ufFaturado: norm(d.ufFaturado),
+      modelo: norm(d.modelo),
       uf: norm(d.Uf || d.uf),
-      ano: norm(d.anoFabricacao) + ' / ' + norm(d.anoModelo),
+      cor: norm(d.cor),
+      anoModelo: norm(d.anoModelo),
+      situacao: norm(d.situacao),
+      motor: norm(d.motor),
+      anoFabricacao: norm(d.anoFabricacao),
     }));
 
   // ===== ITENS RESTANTES DO RELATÓRIO =====
@@ -1060,6 +1067,11 @@ export function buildData(response: CompanyResponse, plate: string, status: stri
       comunicacaoVenda: comVendaSpec,
       recall: recallSpec,
       indicioSinistro: indicioSpec,
+      acidenteAvaria: (() => {
+        const acidente = asRecord(r.alertaDeAcidente);
+        const msg = norm(acidente.mensagem || r.alertaDeAcidente);
+        return msg && !nadaConsta(msg) ? msg : '';
+      })(),
       veiculoNacional,
       restricoesTexto: restricoesTextoSpec,
       queixaAtiva,
@@ -1068,6 +1080,7 @@ export function buildData(response: CompanyResponse, plate: string, status: stri
       comparativo: comparativoSpec,
       decodificador: decSpec,
       baseEstadual: baseEstadualSpec,
+      estadualIndisponivel: isIndisponivelMsg(est.mensagem) ? norm(est.mensagem) : '',
       proprietario: proprietarioTxt,
       debitos: debitosSpec,
       licenciamentoAno,
