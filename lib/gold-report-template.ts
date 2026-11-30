@@ -156,7 +156,22 @@ export const MODEL_HTML_TEMPLATE = `
   .spec-placa-wrapper{flex:1 1 auto;text-align:center}
   .spec-placa-wrapper small{font-weight:800;font-size:12px}
   .spec-leiloes{display:grid;gap:12px}
-  .spec-leilao .spec-card{width:100%}
+  .recall-card{width:100%;background:#f4f5f7;border-radius:10px 10px 0 0;overflow:hidden;margin-bottom:16px;font-family:Inter,Arial,sans-serif}
+  .recall-header{background:#1f5a5a;height:42px;display:flex;align-items:center;gap:10px;padding:0 14px;color:#fff;font-weight:700;font-size:15px}
+  .recall-icon-tag{display:inline-block;width:14px;height:14px;background:#fff;border-radius:2px;position:relative}
+  .recall-icon-tag::after{content:'';position:absolute;inset:3px;background:#1f5a5a}
+  .recall-body{padding:14px}
+  .recall-cols{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin-bottom:10px}
+  .recall-col{font-size:12px;line-height:1.6}
+  .recall-row{border-bottom:1px dotted #d1d5db;padding:4px 0}
+  .recall-row b{margin-right:4px}
+  .recall-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+  .recall-table th,.recall-table td{padding:6px 4px;text-align:left;vertical-align:top}
+  .recall-table th{font-weight:700;border-bottom:1px solid #d1d5db}
+  .recall-table tr td{border-bottom:0}
+  .recall-table th:nth-child(1){width:51%}
+  .recall-table th:nth-child(2){width:37%}
+  .recall-table th:nth-child(3){width:12%}
   .spec-validacao{display:flex;align-items:center;justify-content:center;gap:14px;margin:18px 0;padding:14px;border:1px solid var(--verde-borda);border-radius:8px;background:var(--verde-bg)}
   .spec-validacao img{width:90px;height:90px;flex:none}
   .spec-validacao b{color:var(--verde-escuro);font-size:11px}
@@ -615,17 +630,19 @@ export const MODEL_HTML_TEMPLATE = `
         '<div class="v"><b>Consultar site</b> <a href="https://portalservicos.senatran.serpro.gov.br/#/" target="_blank" rel="noopener">https://portalservicos.senatran.serpro.gov.br/#/</a></div>'));
       if (s.comunicacaoVenda) h.push(secao("venda", "Comunicação de venda", '<div class="v">' + esc(s.comunicacaoVenda) + '</div>'));
       if (s.recall || (s.recallDetalhes && s.recallDetalhes.length)) {
-        var recallBody = s.recall ? '<div class="v">' + esc(s.recall) + '</div>' : '';
-        if (s.recallDetalhes && s.recallDetalhes.length) {
-          recallBody += s.recallDetalhes.map(function (item) {
-            return '<div class="spec-card"><div><b>Identificador:</b> ' + esc(item.identificador || '-') + '</div>' +
-              '<div><b>Descrição:</b> ' + esc(item.descricao || item.nome || '-') + '</div>' +
-              '<div><b>Data de registro:</b> ' + esc(item.data || '-') + '</div>' +
-              '<div><b>Início:</b> ' + esc(item.inicio || '-') + '</div>' +
-              '<div><b>Limite de atendimento:</b> ' + esc(item.limite || '-') + '</div></div>';
-          }).join('');
-        }
-        h.push(secao("recall", "Recall", recallBody));
+        var recallCard = '<div class="recall-card">' +
+          '<div class="recall-header"><span class="recall-icon-tag"></span><span class="recall-title">Recall</span></div>' +
+          '<div class="recall-body">' +
+            '<div class="recall-cols">' +
+              '<div class="recall-col"><div class="recall-row"><b>Placa:</b> ' + esc(c.placa || '-') + '</div><div class="recall-row"><b>Montadora:</b> ' + esc((c.marcaModelo || '').split('/')[0].trim() || '-') + '</div></div>' +
+              '<div class="recall-col"><div class="recall-row"><b>Marca/Modelo:</b> ' + esc(c.marcaModelo || '-') + '</div><div class="recall-row"><b>Total recalls pendentes:</b> ' + esc((s.recallDetalhes && s.recallDetalhes.length) || 0) + '</div></div>' +
+            '</div>' +
+            (s.recallDetalhes && s.recallDetalhes.length ? '<table class="recall-table"><thead><tr><th>Identificador do Recall</th><th>Descrição</th><th>Data do Registro</th></tr></thead><tbody>' +
+              s.recallDetalhes.map(function (item) {
+                return '<tr><td>' + esc(item.identificador || '-') + '</td><td>' + esc(item.descricao || item.nome || '-') + '</td><td>' + esc(item.data || '-') + '</td></tr>';
+              }).join('') + '</tbody></table>' : '') +
+          '</div></div>';
+        h.push(recallCard);
       }
       if (!s.essencial) h.push(secao("triangulo", "Informações de indício de sinistro (Cortesia)", '<div class="v">' + esc(s.indicioSinistro) + '</div>'));
       if (s.acidenteAvaria) h.push(secao("triangulo", "Histórico de acidente / avaria", '<div class="v"><b>' + esc(s.acidenteAvaria) + '</b></div>'));
