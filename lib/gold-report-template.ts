@@ -151,7 +151,7 @@ export const MODEL_HTML_TEMPLATE = `
   .spec-debitos>div b{white-space:nowrap}
   .spec-2col>.st-item{display:inline-block;width:calc(50% - 8px);vertical-align:top}
   .spec-3col .campos{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
-  .spec-titulo-principal{flex:1 1 100%;text-align:center;font-weight:800;font-size:18px;letter-spacing:1px;margin-bottom:6px}
+  .spec-titulo-principal{flex:1 1 100%;text-align:center;font-weight:800;font-size:18px;letter-spacing:1px;margin-bottom:6px}.spec-titulo-principal small{display:block;margin-top:2px;font-size:12px;letter-spacing:.28em;color:var(--verde)}
   .spec-placa-wrapper{flex:1 1 auto;text-align:center}
   .spec-placa-wrapper small{font-weight:800;font-size:12px}
   .spec-leiloes{display:grid;gap:12px}
@@ -474,7 +474,7 @@ export const MODEL_HTML_TEMPLATE = `
     var realizada = realizadaRaw.length > 14 ? realizadaRaw.slice(0, 10) + ' às ' + realizadaRaw.slice(11, 16) : realizadaRaw;
     h.push('<header class="cabecalho' + (d.spec ? ' spec-header' : '') + '">' +
       '<div class="logo">' + (c.logoUrl ? '<img src="' + esc(c.logoUrl) + '" alt="Logo">' : '') + '</div>' +
-      (d.spec && d.spec.titulo ? '<div class="spec-titulo-principal">' + esc(d.spec.titulo) + '</div>' : '') +
+      (d.spec && d.spec.titulo ? '<div class="spec-titulo-principal">' + esc(d.spec.titulo) + (d.spec.subtitulo ? '<small>' + esc(d.spec.subtitulo) + '</small>' : '') + '</div>' : '') +
       '<div class="info"><div><b>CONSULTA Nº:</b> ' + esc(c.numero || '-') + '</div>' +
       (d.spec ? '<div><b>CONFIDENCIAL PARA:</b> ' + esc(c.clienteNome || '-') + '</div>' : '') +
       '<div><b>REALIZADA EM:</b> ' + esc(realizada || '-') + '</div>' +
@@ -492,6 +492,7 @@ export const MODEL_HTML_TEMPLATE = `
         var label = amarelo ? texto.slice(9) : texto;
         return '<div class="alerta' + (amarelo ? ' atencao' : '') + '"><span>' + esc(label) + '</span></div>';
       }).join('');
+      if (d.spec.acidenteAvaria) selosHtml += '<div class="alerta"><span>ALERTA DE ACIDENTE / AVARIA</span></div>';
       if (d.spec.csv) selosHtml += '<div class="alerta atencao csv-selo"><span>CONSTA CERTIFICADO DE SEGURANÇA VEICULAR</span></div>';
       h.push('<div class="alertas">' + selosHtml + '</div>');
     } else if (!d.spec && !vazio(d.alertas)) {
@@ -607,9 +608,21 @@ export const MODEL_HTML_TEMPLATE = `
         (s.csv && s.csv.url ? '<div class="v"><b>ENCONTRADO CSV!</b> &nbsp; <a href="' + esc(s.csv.url) + '" target="_blank" rel="noopener">' + esc(s.csv.url) + '</a></div>' : '') +
         '<div class="v"><b>Consultar site</b> <a href="https://portalservicos.senatran.serpro.gov.br/#/" target="_blank" rel="noopener">https://portalservicos.senatran.serpro.gov.br/#/</a></div>'));
       if (s.comunicacaoVenda) h.push(secao("venda", "Comunicação de venda", '<div class="v">' + esc(s.comunicacaoVenda) + '</div>'));
-      if (s.recall) h.push(secao("recall", "Recall", '<div class="v">' + esc(s.recall) + '</div>'));
+      if (s.recall || (s.recallDetalhes && s.recallDetalhes.length)) {
+        var recallBody = s.recall ? '<div class="v">' + esc(s.recall) + '</div>' : '';
+        if (s.recallDetalhes && s.recallDetalhes.length) {
+          recallBody += s.recallDetalhes.map(function (item) {
+            return '<div class="spec-card"><div><b>Identificador:</b> ' + esc(item.identificador || '-') + '</div>' +
+              '<div><b>Descrição:</b> ' + esc(item.descricao || item.nome || '-') + '</div>' +
+              '<div><b>Data de registro:</b> ' + esc(item.data || '-') + '</div>' +
+              '<div><b>Início:</b> ' + esc(item.inicio || '-') + '</div>' +
+              '<div><b>Limite de atendimento:</b> ' + esc(item.limite || '-') + '</div></div>';
+          }).join('');
+        }
+        h.push(secao("recall", "Recall", recallBody));
+      }
       if (!s.essencial) h.push(secao("triangulo", "Informações de indício de sinistro (Cortesia)", '<div class="v">' + esc(s.indicioSinistro) + '</div>'));
-      if (s.acidenteAvaria) h.push(secao("triangulo", "Histórico de acidente / avaria (Cortesia)", '<div class="v"><b>' + esc(s.acidenteAvaria) + '</b></div>'));
+      if (s.acidenteAvaria) h.push(secao("triangulo", "Histórico de acidente / avaria", '<div class="v"><b>' + esc(s.acidenteAvaria) + '</b></div>'));
 
       // 18 — Renajud Detalhado (tabela PROCESSOS)
       if (d.detalhamentoRenajud) {
@@ -667,7 +680,7 @@ export const MODEL_HTML_TEMPLATE = `
         '<div class="texto-formatado">' + (s.eventoCorporativo.consta ? 'CONSTA EVENTO CORPORATIVO' : 'NÃO CONSTA EVENTO CORPORATIVO / REMARKETING AUTOMOTIVO PARA A PLACA ' + s.placa.replace(/-/g, '') + ' NAS BASES CONSULTADAS') + '</div>' +
         blocoTitulo('HISTÓRICO DE VENDA DIRETA POR MAIOR OFERTA', s.vendaDireta.consta ? 'var(--vermelho)' : 'var(--verde)') +
         '<div class="texto-formatado">' + (s.vendaDireta.consta ? 'CONSTA HISTÓRICO DE VENDA DIRETA' : 'NÃO CONSTA HISTÓRICO DE VENDA DIRETA PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS') + '</div>' +
-        (!s.essencial ? (blocoTitulo('HISTÓRICO DE COMERCIALIZAÇÃO POR BANCO OU SEGURADORA', s.comercializacao.consta ? 'var(--vermelho)' : 'var(--verde)') +
+        (!s.essencial ? (blocoTitulo('HISTÓRICO DE COMERCIALIZAÇÃO POR BANCO OU SEGURADORA', s.comercializacao.consta ? 'var(--amarelo-borda)' : 'var(--verde)') +
         '<div class="texto-formatado">' + (s.comercializacao.consta ? 'CONSTA COMERCIALIZAÇÃO PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS' : 'NÃO CONSTA COMERCIALIZAÇÃO PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS') + '</div>') : '')));
 
       // 27 FIPE

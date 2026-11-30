@@ -340,6 +340,14 @@ export function buildData(response: CompanyResponse, plate: string, status: stri
   const sinistro = asRecord(r.sinistro);
   const comercial = asRecord(r.comercializacao);
   const recall = asRecord(r.recall);
+  const recallMsg1 = norm(recall.resposta || recall.Resposta || recall.mensagem || recall.Mensagem);
+  const recallMsg2 = norm(recall.Mensagem2 || recall.mensagem2);
+  const recallNoRecall = /não encontrado|nao encontrado/i.test(recallMsg1) || /não encontrado|nao encontrado/i.test(recallMsg2);
+  const recallTxt = recallMsg1 && recallMsg2 && recallMsg2 !== recallMsg1 ? recallMsg1 + ' ' + recallMsg2 : recallMsg1 || recallMsg2;
+  const recallOcorrencias = asRecord(recall.ocorrencias);
+  const recallItensRaw = recallOcorrencias.ocorrencia ?? recall.ocorrencias ?? recall.Ocorrencia ?? recall.ocorrencia;
+  const recallItens: unknown[] = Array.isArray(recallItensRaw) ? recallItensRaw : recallItensRaw ? [recallItensRaw] : [];
+  const recallSemMensagem = !recallMsg1 && !recallMsg2 && Object.keys(asRecord(recall.montadora)).length > 0 && recallItens.length === 0;
   const cv = asRecord(r.comunicacaoVenda);
   const rf = asRecord(r.historicoRouboFurto || r.rouboFurto);
   const parecerSrc = asRecord(r.parecerTecnico);
@@ -400,6 +408,16 @@ export function buildData(response: CompanyResponse, plate: string, status: stri
   // Indício de sinistro - only when Company returns positive
   const indicioMsg = norm(indicio.mensagem || indicio.resposta);
   const indicioPos = isPositiveMsg(indicioMsg) && /ind[íi]cio|consta|sinistr/i.test(indicioMsg);
+  const acidente = asRecord(r.alertaDeAcidente);
+  const acidenteMsg = norm(acidente.mensagem || r.alertaDeAcidente);
+  const acidentePos = Boolean(acidenteMsg) && !nadaConsta(acidenteMsg) && isPositiveMsg(acidenteMsg);
+  if (acidentePos) alertas.push({ icone: 'acidente', texto: acidenteMsg, tipo: 'alerta' });
+  if (recallItens.length || (!recallNoRecall && recallTxt && !nadaConsta(recallTxt) && !isNadaConstaMsg(recallTxt))) {
+    alertas.push({ icone: 'recall', texto: recallItens.length ? 'CONSTA RECALL' : 'CONSTA ALERTA DE RECALL', tipo: 'atencao' });
+  }
+  if (comercialFlagSim) {
+    alertas.push({ icone: 'info', texto: 'HISTÓRICO DE COMERCIALIZAÇÃO POR BANCO', tipo: 'atencao' });
+  }
   // (shown in section/parecer; top alert not mandated but keep logic consistent via section)
 
   // BIN: if object has meaningful data, show it. If only unavailable markers, surface as indisponível note but don't hide real data.
@@ -485,10 +503,19 @@ export function buildData(response: CompanyResponse, plate: string, status: stri
   const comercializacaoPos = isPositiveMsg(comercialTxt);
 
   // Recall (cobre chaves capitalizadas Mensagem/Mensagem2 da Company)
-  const recallMsg1 = norm(recall.resposta || recall.Resposta || recall.mensagem || recall.Mensagem);
-  const recallMsg2 = norm(recall.Mensagem2 || recall.mensagem2);
-  const recallTxt = recallMsg1 && recallMsg2 && recallMsg2 !== recallMsg1 ? recallMsg1 + ' ' + recallMsg2 : recallMsg1 || recallMsg2;
-  const recallFmt = recallTxt ? formatTextBlock(recallTxt) : 'Nada consta';
+  const recallFmt = (recallNoRecall || recallSemMensagem) && !recallItens.length ? 'Não encontrado recall' : recallTxt ? formatTextBlock(recallTxt) : 'Nada consta';
+  const recallItensSpec = recallItens.map((item: unknown) => {
+    const it = asRecord(item);
+    return {
+      nome: norm(it.nomeRecall || it.NomeRecall || it.descricao || it.Descricao || it.identificador || it.Identificador),
+      identificador: norm(it.identificador || it.Identificador || it.identificadorRecall || it.IdentificadorRecall),
+      descricao: norm(it.descricao || it.Descricao || it.descricaoDefeito || it.DescricaoDefeito),
+      data: dateBR(it.data_registro || it.dataRegistro || it.DataRegistro || it.dataUltimaAtualizacao || it.DataUltimaAtualizacao),
+      inicio: dateBR(it.dataInicio || it.DataInicio),
+      limite: dateBR(it.dataLimiteAtendimento || it.DataLimiteAtendimento),
+    };
+  });
+  const recallSpec = recallItensSpec.length ? '' : recallNoRecall || recallSemMensagem || !recallFmt || /nada consta/i.test(recallFmt) ? 'Não encontrado recall' : formatTextBlock(recallTxt);
 
   // Comparativo de componentes (missing) - from root/estadual/bin/common keys
   let comparativoRaw = r.comparativo ?? r.comparativoComponentes ?? r.comparativosDeComponentes ?? r.comparativosComponentes ?? est.comparativo ?? bin.comparativo;
@@ -950,8 +977,6 @@ export function buildData(response: CompanyResponse, plate: string, status: stri
   // CSV, comunicação de venda, recall — textos exatos
   const csvSpec = /nenhum registro/i.test(norm(asRecord(r.csv).mensagem)) ? 'NÃO ENCONTRADO CSV TIPO: SINISTRADO' : norm(asRecord(r.csv).mensagem);
   const comVendaSpec = !isPositive(cv.mensagem || cv.resposta) ? 'Não Consta Comunicação de Venda' : formatTextBlock(cv.mensagem || cv.resposta);
-  const recallSpec = /não encontrado|nao encontrado/i.test(recallTxt) ? 'Não encontrado recall' : recallTxt;
-
   // 22. Leilões formatados
   const leiloesSpec = leiloesArr.map((item: unknown) => {
     const l = asRecord(item);
@@ -1004,6 +1029,7 @@ export function buildData(response: CompanyResponse, plate: string, status: stri
     debitos: { itens: debitosItens, texto: '' },
     gravame: gravameRegs,
     recall: recallFmt,
+    recallDetalhes: recallItensSpec,
     restricoes: restricoesStatus,
     restricoesTexto,
     comparativo,
@@ -1048,7 +1074,8 @@ export function buildData(response: CompanyResponse, plate: string, status: stri
       selos: [
         sinistroPos && 'SINISTRO ENCONTRADO!',
         leiloesArr.length > 0 && 'CONSTA OFERTA EM LEILÃO',
-        comercializacaoPos && (comercialPorFrota ? '@AMARELO@CONSTA COMERCIALIZAÇÃO POR FROTA' : 'CONSTA COMERCIALIZAÇÃO'),
+        comercializacaoPos && (comercialPorFrota ? '@AMARELO@CONSTA COMERCIALIZAÇÃO POR FROTA' : '@AMARELO@HISTÓRICO DE COMERCIALIZAÇÃO POR BANCO'),
+        recallItens.length && '@AMARELO@ALERTA DE RECALL',
         rfPositive && 'HISTÓRICO DE ROUBO E/OU FURTO!',
         hasRestricao && 'RESTRIÇÃO JUDICIAL!',
       ].filter(Boolean),
@@ -1066,12 +1093,9 @@ export function buildData(response: CompanyResponse, plate: string, status: stri
       csv: csvInfo,
       comunicacaoVenda: comVendaSpec,
       recall: recallSpec,
+      recallDetalhes: recallItensSpec,
       indicioSinistro: indicioSpec,
-      acidenteAvaria: (() => {
-        const acidente = asRecord(r.alertaDeAcidente);
-        const msg = norm(acidente.mensagem || r.alertaDeAcidente);
-        return msg && !nadaConsta(msg) ? msg : '';
-      })(),
+      acidenteAvaria: acidentePos ? acidenteMsg : '',
       veiculoNacional,
       restricoesTexto: restricoesTextoSpec,
       queixaAtiva,
@@ -1126,7 +1150,8 @@ async function resolveLogoDataUrl(): Promise<string> {
 export async function goldReportHtml(input: CompanyResponse, plate: string, status: string, message: string, essencial = false) {
   const data = buildData(input, plate, status, message, essencial);
   if (data.spec) {
-    (data.spec as Record<string, unknown>).titulo = essencial ? 'CONSULTA ESSENCIAL' : 'AUTO PERÍCIA GOLD';
+    (data.spec as Record<string, unknown>).titulo = essencial ? 'CONSULTA ESSENCIAL' : 'ANÁLISE OLHO NO DOC';
+    (data.spec as Record<string, unknown>).subtitulo = essencial ? undefined : 'PREMIUM';
     if (essencial) (data.spec as Record<string, unknown>).essencial = true;
   }
   const logo = await resolveLogoDataUrl();
