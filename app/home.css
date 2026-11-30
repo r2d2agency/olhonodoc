@@ -1385,10 +1385,18 @@
 
 /* Comparação estilo referência */
 .comparison-table{overflow-x:auto}
-.comparison-row{gap:10px}
+.comparison-section{max-width:1280px}
+.comparison-head{position:sticky;top:0}
+.comparison-head>span{font-size:.78rem;font-weight:700}
+.comparison-head strong{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;font-size:.78rem;line-height:1.25;text-align:center;overflow-wrap:anywhere}
+.comparison-head small{font-size:.7rem;font-weight:600}
+.comparison-head strong.featured{background:#168a62;border-radius:8px;padding:10px 6px;color:#fff}
+.comparison-head strong.featured small{color:#d3efe2}
+.comparison-row{gap:0}
+.comparison-row>span{font-size:.78rem}
 .comparison-row>span:not(:first-child){display:flex;align-items:center;justify-content:center;min-height:42px}
+.comparison-row-price strong{font-size:.8rem}
 .comparison-check{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#168a62;color:#fff}
-.comparison-head strong:first-of-type{background:#e6f6ee;border-radius:8px;padding:8px}
 
 /* Menu mobile fixo no topo */
 @media(max-width:700px){

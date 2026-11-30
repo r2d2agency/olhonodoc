@@ -34,25 +34,26 @@ const comparisonMatrix: Record<string, string[]> = {
   'Recall do veículo': ['consulta-premium', 'consulta-essencial'],
   'Indícios de sinistros e avarias': ['consulta-premium', 'consulta-essencial'],
   'Sinistro de indenização integral (PT)': ['consulta-premium', 'consulta-essencial'],
-  'Parecer técnico de aceitação seguritária': ['consulta-premium', 'consulta-essential'],
+  'Parecer técnico de aceitação seguritária': ['consulta-premium', 'consulta-essencial'],
   'Histórico de leilões': ['consulta-premium', 'consulta-essencial'],
   'Comercialização por bancos': ['consulta-premium'],
   'Comercialização por seguradoras': ['consulta-premium'],
   'Precificador veicular': ['consulta-premium'],
   'Desvalorização de mercado': ['consulta-premium'],
   'Detalhamento do financiamento': ['financiamento'],
-  'Informações do documento CRLV': ['documento-crlv'],
+  'Informações do documento CRLV': ['crlv'],
 };
 export function Comparison({ products }: { products: CatalogProduct[] }) {
   const rows = comparisonRows;
+  const cols = `minmax(170px,1.4fr) repeat(${products.length},minmax(0,1fr))`;
   return <><PageHero eyebrow="Escolha com contexto" title="Encontre a consulta ideal para o que você precisa verificar." description="Compare as opções do Olho no Doc e escolha o nível de informação que faz sentido para sua decisão."/>
     <section className="section comparison-section"><div className="comparison-table">
-      <div className="comparison-head"><span>O que você verifica</span>{products.map((product) => <strong key={product.slug}>{product.shortName}<small>{product.price}</small></strong>)}</div>
-      {rows.map((row) => <div className="comparison-row" key={row}><span>{row}</span>{products.map((product) => {
+      <div className="comparison-head" style={{ gridTemplateColumns: cols }}><span>O que você verifica</span>{products.map((product) => <strong key={product.slug} className={product.featured ? 'featured' : ''}>{product.shortName}<small>{product.price}</small></strong>)}</div>
+      {rows.map((row) => <div className="comparison-row" key={row} style={{ gridTemplateColumns: cols }}><span>{row}</span>{products.map((product) => {
         const has = (comparisonMatrix[row] || []).includes(product.slug);
         return <span key={product.slug} className={has ? 'yes' : ''}>{has ? <span className="comparison-check"><Check size={14}/></span> : '—'}</span>;
       })}</div>)}
-      <div className="comparison-row comparison-row-price"><span>Valor da consulta</span>{products.map((product) => <span key={product.slug}><strong>{product.price}</strong></span>)}</div>
+      <div className="comparison-row comparison-row-price" style={{ gridTemplateColumns: cols }}><span>Valor da consulta</span>{products.map((product) => <span key={product.slug}><strong>{product.price}</strong></span>)}</div>
     </div></section>
     <section className="simple-band"><span className="eyebrow">A opção mais completa</span><h2>Veja tudo o que a Consulta Premium reúne.</h2><Link className="button" href="/consultas/consulta-premium">Conhecer a Premium <ArrowRight size={16}/></Link></section>
   </>;
