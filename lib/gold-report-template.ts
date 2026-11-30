@@ -157,9 +157,9 @@ export const MODEL_HTML_TEMPLATE = `
   .spec-placa-wrapper small{font-weight:800;font-size:12px}
   .spec-leiloes{display:grid;gap:12px}
   .recall-card{width:100%;background:#f4f5f7;border-radius:10px 10px 0 0;overflow:hidden;margin-bottom:16px;font-family:Inter,Arial,sans-serif}
-  .recall-header{background:#1f5a5a;height:42px;display:flex;align-items:center;gap:10px;padding:0 14px;color:#fff;font-weight:700;font-size:15px}
+  .recall-header{background:var(--azul);height:42px;display:flex;align-items:center;gap:10px;padding:0 14px;color:#fff;font-weight:700;font-size:15px}
   .recall-icon-tag{display:inline-block;width:14px;height:14px;background:#fff;border-radius:2px;position:relative}
-  .recall-icon-tag::after{content:'';position:absolute;inset:3px;background:#1f5a5a}
+  .recall-icon-tag::after{content:'';position:absolute;inset:3px;background:var(--azul)}
   .recall-body{padding:14px}
   .recall-cols{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin-bottom:10px}
   .recall-col{font-size:12px;line-height:1.6}
