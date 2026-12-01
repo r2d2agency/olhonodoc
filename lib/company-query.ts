@@ -39,8 +39,24 @@ async function loadNotifyTarget(orderId: string) {
 }
 
 function reportUrlFor(orderId: string) {
-  const base = (process.env.NEXT_PUBLIC_SITE_URL || process.env.SITE_URL || '').replace(/\/$/, '');
+  const base = (process.env.NEXT_PUBLIC_SITE_URL || process.env.SITE_URL || process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || '').replace(/\/$/, '');
   return base ? `${base}/minha-conta?pedido=${orderId}` : '/minha-conta';
+}
+
+export async function notifyQueryCompleted(orderId: string) {
+  try {
+    const query = await prisma.vehicleQuery.findUnique({ where: { orderId }, select: { id: true, completedNotifiedAt: true } });
+    if (!query || query.completedNotifiedAt) return;
+    const target = await loadNotifyTarget(orderId);
+    if (!target) {
+      console.error(`[company-query] e-mail de conclusão não enviado: pedido ${orderId} sem e-mail de cliente.`);
+      return;
+    }
+    await sendQueryCompleted(target.email, target.name, target.plate, target.productName, reportUrlFor(orderId));
+    await prisma.vehicleQuery.update({ where: { id: query.id }, data: { completedNotifiedAt: new Date() } });
+  } catch (error) {
+    console.error(`[company-query] e-mail de conclusão do pedido ${orderId}:`, error instanceof Error ? error.message : error);
+  }
 }
 
 export async function submitOrderToCompany(orderId: string) {
@@ -51,7 +67,11 @@ export async function submitOrderToCompany(orderId: string) {
   if (!providerProduct || !supported.has(providerProduct as CompanyProduct)) throw new Error('PRODUCT_NOT_INTEGRATED');
   const normalizedPlate = order.plate.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
   const existing = await prisma.vehicleQuery.findUnique({ where: { orderId } });
-  if (existing?.companyStatus === CompanyQueryStatus.COMPLETED || existing?.companyStatus === CompanyQueryStatus.PROCESSING) return existing;
+  if (existing?.companyStatus === CompanyQueryStatus.COMPLETED) {
+    await notifyQueryCompleted(orderId);
+    return existing;
+  }
+  if (existing?.companyStatus === CompanyQueryStatus.PROCESSING) return existing;
   if ((existing?.attempts || 0) >= MAX_ATTEMPTS) throw new Error('RETRY_LIMIT_REACHED');
   const config = await getCompanySettings();
   const requestParams: Record<string, string> = { placa: normalizedPlate, ...(providerProduct === 'conferi-auto-pericia-gold' || providerProduct === 'conferi-auto-veiculo' ? { produto: providerProduct } : {}) };
@@ -68,14 +88,7 @@ export async function submitOrderToCompany(orderId: string) {
     const updated = await prisma.vehicleQuery.update({ where: { id: query.id }, data: { provider: 'company-conferi', providerProduct, environment: config.environment, companyStatus: result.status as CompanyQueryStatus, providerAction: result.action, providerMessage: detailed.data.solicitacao?.mensagem, providerStatusText: detailed.data.solicitacao?.status, codigoConsulta: detailed.data.solicitacao?.codigoConsulta == null ? null : String(detailed.data.solicitacao.codigoConsulta), hashPesquisa: detailed.data.hashPesquisa, report: detailed.data as object, requestSentAt: query.requestSentAt || new Date(), responseReceivedAt: new Date(), attempts: { increment: 1 }, lastError: null, ...(rendered ? { reportPdf: rendered.pdf, reportPdfHash: rendered.hash, reportPdfGeneratedAt: new Date() } : {}) } });
     if (result.status === 'COMPLETED') {
       await completeOrder(orderId);
-      const target = await loadNotifyTarget(orderId);
-      if (target) {
-        const fresh = await prisma.vehicleQuery.findUnique({ where: { id: query.id }, select: { completedNotifiedAt: true } });
-        if (!fresh?.completedNotifiedAt) {
-          await notifySafely(() => sendQueryCompleted(target.email, target.name, target.plate, target.productName, reportUrlFor(orderId)), 'e-mail de conclusão');
-          await prisma.vehicleQuery.update({ where: { id: query.id }, data: { completedNotifiedAt: new Date() } }).catch(() => undefined);
-        }
-      }
+      await notifyQueryCompleted(orderId);
     }
     if (result.status === 'PROCESSING') {
       const target = await loadNotifyTarget(orderId);
@@ -98,7 +111,11 @@ export async function submitOrderToCompany(orderId: string) {
 export async function refreshQueryFromCompany(orderId: string) {
   const existing = await prisma.vehicleQuery.findUnique({ where: { orderId }, include: { order: { include: { product: true } } } });
   if (!existing) throw new Error('QUERY_NOT_FOUND');
-  if (existing.companyStatus === 'COMPLETED' || existing.companyStatus === 'NOT_FOUND') return existing;
+  if (existing.companyStatus === 'COMPLETED') {
+    await notifyQueryCompleted(orderId);
+    return existing;
+  }
+  if (existing.companyStatus === 'NOT_FOUND') return existing;
   const sentAt = existing.requestSentAt?.getTime() || existing.queriedAt.getTime();
   const elapsed = Date.now() - sentAt;
 
@@ -136,14 +153,7 @@ console.log('[company-query] RESPOSTA COMPLETA (refresh):', JSON.stringify(respo
     const updated = await prisma.vehicleQuery.update({ where: { id: existing.id }, data: { companyStatus: result.status as CompanyQueryStatus, providerAction: result.action, providerMessage: response.solicitacao?.mensagem, providerStatusText: response.solicitacao?.status, hashPesquisa: response.hashPesquisa, report: response as object, responseReceivedAt: new Date(), attempts: { increment: 1 }, lastError: null, ...(rendered ? { reportPdf: rendered.pdf, reportPdfHash: rendered.hash, reportPdfGeneratedAt: new Date() } : {}) } });
     if (result.status === 'COMPLETED') {
       await completeOrder(existing.orderId);
-      const target = await loadNotifyTarget(existing.orderId);
-      if (target) {
-        const fresh = await prisma.vehicleQuery.findUnique({ where: { id: existing.id }, select: { completedNotifiedAt: true } });
-        if (!fresh?.completedNotifiedAt) {
-          await notifySafely(() => sendQueryCompleted(target.email, target.name, target.plate, target.productName, reportUrlFor(existing.orderId)), 'e-mail de conclusão');
-          await prisma.vehicleQuery.update({ where: { id: existing.id }, data: { completedNotifiedAt: new Date() } }).catch(() => undefined);
-        }
-      }
+      await notifyQueryCompleted(existing.orderId);
     }
     return updated;
   } catch (error) {

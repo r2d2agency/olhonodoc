@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { renderReportForProduct } from '@/lib/report-renderer';
 import { getCompanySettings, requestCompany, companyAction, validWebhookToken, type CompanyProduct } from '@/lib/company-conferi';
-import { MAX_ATTEMPTS } from '@/lib/company-query';
+import { MAX_ATTEMPTS, notifyQueryCompleted } from '@/lib/company-query';
 import { completeOrder } from '@/lib/order-lifecycle';
 
 async function processWebhook(codigo: string, request: Request) {
@@ -14,7 +14,10 @@ async function processWebhook(codigo: string, request: Request) {
   const query = await prisma.vehicleQuery.findFirst({ where: { codigoConsulta: codigo }, orderBy: { queriedAt: 'desc' }, include: { order: { include: { product: true } } } });
   if (!query) return NextResponse.json({ error: 'Consulta não encontrada.' }, { status: 404 });
   if (query.order.status !== 'PAID' && query.order.status !== 'COMPLETED' && !query.order.isBonus) return NextResponse.json({ error: 'Consulta ainda não liberada.' }, { status: 409 });
-  if (query.companyStatus === 'COMPLETED' || query.companyStatus === 'NOT_FOUND') return NextResponse.json({ ok: true, duplicate: true });
+  if (query.companyStatus === 'COMPLETED' || query.companyStatus === 'NOT_FOUND') {
+    if (query.companyStatus === 'COMPLETED') await notifyQueryCompleted(query.orderId);
+    return NextResponse.json({ ok: true, duplicate: true });
+  }
   if ((query.attempts || 0) >= MAX_ATTEMPTS) return NextResponse.json({ error: 'Limite de tentativas atingido para esta consulta.' }, { status: 429 });
   if (!query.providerProduct) return NextResponse.json({ error: 'Produto ausente.' }, { status: 503 });
   try {
@@ -28,7 +31,10 @@ async function processWebhook(codigo: string, request: Request) {
     try { rendered = await renderReportForProduct({ providerProduct: query.providerProduct, report: response, plate: query.normalizedPlate, status: result.status, message: response.solicitacao?.mensagem || '' }); }
     catch (error) { console.error('Company webhook: falha ao gerar PDF', error); }
     await prisma.vehicleQuery.update({ where: { id: query.id }, data: { report: response as object, companyStatus: result.status, providerAction: result.action, providerMessage: response.solicitacao?.mensagem, providerStatusText: response.solicitacao?.status, hashPesquisa: response.hashPesquisa, responseReceivedAt: new Date(), attempts: { increment: 1 }, ...(rendered ? { reportPdf: rendered.pdf, reportPdfHash: rendered.hash, reportPdfGeneratedAt: new Date() } : {}) } });
-    if (result.status === 'COMPLETED') await completeOrder(query.orderId);
+    if (result.status === 'COMPLETED') {
+      await completeOrder(query.orderId);
+      await notifyQueryCompleted(query.orderId);
+    }
     return NextResponse.json({ ok: true, status: result.status });
   } catch (error) { await prisma.vehicleQuery.update({ where: { id: query.id }, data: { lastError: error instanceof Error ? error.message : 'Falha no re-fetch', attempts: { increment: 1 } } }); return NextResponse.json({ error: 'Re-fetch agendado para nova tentativa.' }, { status: 503 }); }
 }
