@@ -217,7 +217,7 @@ button,input{font:inherit}
 .stat b{color:var(--green)}
 .stat .alert{color:#b36a19}
 .preview-note{font-size:11px;color:#718095;margin-top:17px;line-height:1.6}
-.steps-grid .step::before{counter-increment:none;content:attr(data-step)}
+.steps-grid .step::before{display:none}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:50px}
 .step{border-top:3px solid var(--green);padding:24px 5px}
 .step .n{font:800 49px 'Plus Jakarta Sans',sans-serif;color:#d1deeb}
