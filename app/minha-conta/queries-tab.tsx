@@ -155,7 +155,7 @@ export default function QueriesTab({ queries, loading, onReload, onNewQuery }: {
                   <div className="customer-query-actions">
                     <Link
                       className="customer-primary-button"
-                      href={`/checkout?produto=${encodeURIComponent(item.product.slug)}&placa=${encodeURIComponent(item.plate)}`}
+                      href={`/minha-conta?checkout=1&produto=${encodeURIComponent(item.product.slug)}&placa=${encodeURIComponent(item.plate)}`}
                     >
                       Continuar pagamento <ArrowRight size={15} />
                     </Link>

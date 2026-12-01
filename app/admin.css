@@ -4,6 +4,8 @@
 .auth-box > .auth-change,
 .auth-box > .admin-login-link { display:block; width:fit-content; text-align:left; }
 .auth-box > .auth-change { margin-top:18px; }
+.auth-box > .auth-register-toggle { color:#0b6e9c; }
+.auth-box > .auth-register-toggle:hover { color:#084f70; text-decoration:underline; }
 .auth-box > .admin-login-link { margin-top:10px; }
 .auth-site-chrome .site-header { position:relative; top:auto; background:rgba(255,255,255,.96); border-bottom:1px solid var(--line); }
 .auth-site-chrome .site-header .desktop-nav a,

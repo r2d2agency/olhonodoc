@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Bell, CarFront, Check, ChevronRight, CircleHelp, Clock3, CreditCard, FileText, ShieldCheck, Sparkles } from 'lucide-react';
 import type { CatalogProduct } from '@/lib/catalog';
 import { readJson } from '@/lib/client-response';
@@ -17,7 +17,7 @@ type Profile = { name: string; email: string; phone: string; cpf: string; postal
 const emptyProfile: Profile = { name: '', email: '', phone: '', cpf: '', postalCode: '', street: '', number: '', complement: '', neighborhood: '', city: '', state: '' };
 export type AccountQuery = { id: string; plate: string; status: string; createdAt: string; totalCents: number | null; product: { name: string; slug: string }; payments?: { provider: string; status: string; checkoutUrl: string | null; method?: string | null }[]; ticketUrl?: string | null; query: { normalizedPlate: string; report: Record<string, any> | null; companyStatus: string | null; providerMessage: string | null; providerStatusText: string | null; codigoConsulta: string | null; hashPesquisa: string | null; requestSentAt: string | null; responseReceivedAt: string | null; reportPdfGeneratedAt: string | null; attempts: number } | null };
 
-export default function CustomerPortal({ name, email, products, initialPlate, source }: { name: string; email: string; products: CatalogProduct[]; initialPlate: string; source: string }) {
+export default function CustomerPortal({ name, email, products, initialPlate, source, initialCheckoutProduct }: { name: string; email: string; products: CatalogProduct[]; initialPlate: string; source: string; initialCheckoutProduct: string }) {
   const [tab, setTab] = useState<Tab>('inicio'); const [queries, setQueries] = useState<AccountQuery[]>([]); const [queriesLoading, setQueriesLoading] = useState(true); const [profile, setProfile] = useState<Profile>(emptyProfile); const [profileMessage, setProfileMessage] = useState(''); const [profileError, setProfileError] = useState(''); const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '' }); const [passwordMessage, setPasswordMessage] = useState(''); const [passwordError, setPasswordError] = useState('');
   const [paymentConfirmationNotice, setPaymentConfirmationNotice] = useState(false);
   const [plate, setPlate] = useState(initialPlate.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 7));
@@ -25,6 +25,7 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
   const [plateSearchComplete, setPlateSearchComplete] = useState(false);
   const [aggregate, setAggregate] = useState<Record<string, unknown> | null>(null); const [aggregateLoading, setAggregateLoading] = useState(Boolean(initialPlate)); const [aggregateError, setAggregateError] = useState('');
   const [consultationModalOpen, setConsultationModalOpen] = useState(false);
+  const [checkoutProductSlug, setCheckoutProductSlug] = useState('');
   const aggregateRequestId = useRef(0);
   const firstName = name.trim().split(/\s+/)[0] || 'Cliente';
   function updatePlateDraft(value: string) {
@@ -43,10 +44,15 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
   async function reloadQueries() { setQueriesLoading(true); try { const response = await fetch('/api/account/queries'); const body = await readJson(response); setQueries(body.data || []); } catch { setQueries([]); } finally { setQueriesLoading(false); } }
   function showPaymentConfirmation() {
     setConsultationModalOpen(false);
+    setCheckoutProductSlug('');
     setTab('consultas');
     setPaymentConfirmationNotice(true);
     void reloadQueries();
   }
+  const closeConsultationModal = useCallback(() => {
+    setConsultationModalOpen(false);
+    setCheckoutProductSlug('');
+  }, []);
   // Volta do checkout com pedido confirmado: recarrega e abre "Minhas consultas" para o cliente ver o status.
   useEffect(() => {
     if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('pedido') === 'confirmado') {
@@ -57,14 +63,22 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
     }
   }, []);
   useEffect(() => {
-    if (!initialPlate || typeof window === 'undefined') return;
+    if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
-    if (url.searchParams.get('selecionar') !== '1') return;
-    setPlateSearchComplete(true);
+    const shouldSelect = url.searchParams.get('selecionar') === '1';
+    const shouldCheckout = Boolean(initialCheckoutProduct);
+    if (!shouldSelect && !shouldCheckout) return;
+    if (shouldSelect && initialPlate) setPlateSearchComplete(true);
+    if (shouldCheckout) {
+      setCheckoutProductSlug(initialCheckoutProduct);
+      setTab('inicio');
+    }
     setConsultationModalOpen(true);
     url.searchParams.delete('selecionar');
+    url.searchParams.delete('checkout');
+    url.searchParams.delete('produto');
     window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
-  }, [initialPlate]);
+  }, [initialPlate, initialCheckoutProduct]);
   useEffect(() => { void reloadQueries(); }, [email]);
   const vehicleCount = new Set(queries.map((query) => query.plate)).size;
   async function loadAggregates(normalized: string) {
@@ -161,7 +175,8 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
       plate={plate}
       products={products}
       aggregate={aggregate}
-      onClose={() => setConsultationModalOpen(false)}
+      initialProductSlug={checkoutProductSlug}
+      onClose={closeConsultationModal}
       onComplete={showPaymentConfirmation}
     />
   </main>;

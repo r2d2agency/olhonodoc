@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, CarFront, ShieldCheck, X } from 'lucide-react';
 import type { CatalogProduct } from '@/lib/catalog';
@@ -13,31 +13,35 @@ type Props = {
   plate: string;
   products: CatalogProduct[];
   aggregate?: Record<string, unknown> | null;
+  initialProductSlug?: string;
   onClose: () => void;
   onComplete: () => void;
 };
 
-export default function ConsultationSelectModal({ open, plate, products, aggregate, onClose, onComplete }: Props) {
+export default function ConsultationSelectModal({ open, plate, products, aggregate, initialProductSlug, onClose, onComplete }: Props) {
   const [selectedProduct, setSelectedProduct] = useState<CatalogProduct | null>(null);
 
-  function closeModal() {
+  const closeModal = useCallback(() => {
     setSelectedProduct(null);
     onClose();
-  }
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) { setSelectedProduct(null); return; }
+    if (initialProductSlug) {
+      const initialProduct = products.find((product) => product.slug === initialProductSlug);
+      if (initialProduct) setSelectedProduct(initialProduct);
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setSelectedProduct(null);
-        onClose();
+        closeModal();
       }
     };
     document.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
-  }, [open, onClose]);
+  }, [open, closeModal, initialProductSlug, products]);
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -72,7 +76,7 @@ export default function ConsultationSelectModal({ open, plate, products, aggrega
           ? <div className="consulta-modal-grid">
             {products.map((product) => (
             <article key={product.slug} className={`consulta-modal-card ${product.featured ? 'featured' : ''}`}>
-              {product.featured && <span className="consulta-modal-featured"><ShieldCheck size={13} /> Mais completa</span>}
+              {product.featured && <span className="consulta-modal-featured"><ShieldCheck size={13} /> Mais completa <span className="consulta-modal-recommended">Recomendado</span></span>}
               <h3>{product.shortName || product.name}</h3>
               <p>{product.description}</p>
               <FeaturesAccordion features={product.features || []} compact />
