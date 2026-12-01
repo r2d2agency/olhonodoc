@@ -121,7 +121,7 @@ const tooltipScript = `
     button.type='button';button.className='glossary-info';button.setAttribute('aria-label','Informações sobre '+(entry?entry.title:heading.textContent.trim()));
     button.appendChild(document.createTextNode('i'));
     var tooltip=document.createElement('span');tooltip.className='glossary-tooltip';tooltip.setAttribute('role','tooltip');
-    var label=document.createElement('strong');label.textContent='Palavra-chave: '+(entry?entry.title:heading.textContent.trim());tooltip.appendChild(label);
+    var label=document.createElement('strong');label.textContent=entry?entry.title:heading.textContent.trim();tooltip.appendChild(label);
     var description=document.createElement('span');
     description.textContent=entry?entry.description:'Esta seção reúne informações e registros relacionados ao tema apresentado, conforme os dados disponíveis nas bases consultadas.';
     tooltip.appendChild(description);button.appendChild(tooltip);heading.appendChild(button);
