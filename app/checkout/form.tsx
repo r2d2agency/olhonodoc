@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { ArrowLeft, CarFront, CheckCircle2, CircleHelp, Clock3, CreditCard, LoaderCircle, LockKeyhole, MapPin, ShieldCheck, Tag, User } from 'lucide-react';
+import { ArrowLeft, CarFront, CheckCircle2, CircleHelp, Clock3, CreditCard, LoaderCircle, LockKeyhole, MapPin, ShieldCheck, Tag, User, Scale } from 'lucide-react';
 import type { CatalogProduct } from '@/lib/catalog';
 import { captureAttribution, trackEvent } from '@/lib/tracking';
 import { readJson } from '@/lib/client-response';
@@ -37,6 +37,7 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
   const [coupon, setCoupon] = useState<{ code: string; discountCents: number; subtotalCents: number; totalCents: number } | null>(null);
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState('');
+  const [legalConsentAccepted, setLegalConsentAccepted] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [preferredMethod, setPreferredMethod] = useState<'card' | 'pix' | 'boleto' | null>(null);
   const [paymentComplete, setPaymentComplete] = useState(false);
@@ -101,12 +102,13 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
 
   async function submit(event: FormEvent) {
     event.preventDefault(); captureAttribution(); trackEvent('add_payment_info', { item_id: product.slug, value: product.price });
+    if (!legalConsentAccepted) { setError('Aceite os termos e políticas para continuar.'); return; }
     // O e-mail identifica o pagador junto ao provedor de pagamento: sem ele a
     // cobrança é recusada. Falhar aqui é melhor do que falhar no checkout final.
     if (!payerEmail) { setError('Não foi possível identificar seu e-mail. Recarregue a página e entre novamente com sua conta.'); return; }
     setLoading(true); setError('');
     try {
-      const response = await fetch('/api/checkout/prepare', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ productSlug: product.slug, plate, chassi: chassi || undefined, cpf, phone, address, couponCode: coupon ? coupon.code : '' }) });
+      const response = await fetch('/api/checkout/prepare', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ productSlug: product.slug, plate, chassi: chassi || undefined, cpf, phone, address, couponCode: coupon ? coupon.code : '', legalConsentAccepted }) });
       const body = await readJson(response);
       if (!response.ok) throw new Error(body.error);
       setOrder(body.data);
@@ -240,8 +242,16 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
           <h3><CreditCard size={16}/> Pagamento</h3>
           <p className="checkout-hint">Na próxima etapa você escolhe cartão, Pix ou boleto. A confirmação e o andamento do pedido ficam disponíveis na sua conta.</p>
         </div>
+        <section className="checkout-legal-consent" aria-labelledby="checkout-legal-consent-title">
+          <h3 id="checkout-legal-consent-title"><Scale size={17}/> Finalizar contratação</h3>
+          <label>
+            <input type="checkbox" required checked={legalConsentAccepted} onChange={event => setLegalConsentAccepted(event.target.checked)} />
+            <span>Li e concordo com os <a href="/termos-de-uso" target="_blank" rel="noopener noreferrer">Termos de Uso</a> e a <a href="/politica-de-reembolso" target="_blank" rel="noopener noreferrer">Política de Reembolso</a> e declaro estar ciente da <a href="/politica-de-privacidade" target="_blank" rel="noopener noreferrer">Política de Privacidade</a> da Olho no Doc.</span>
+          </label>
+          <p>Seu aceite será registrado com a data, o pedido e os dados necessários para comprovação.</p>
+        </section>
         {error && <p className="form-error">{error}</p>}
-        <button className="button" disabled={loading}>{loading ? <LoaderCircle className="spin" size={17}/> : <LockKeyhole size={17}/>} {loading ? 'Preparando…' : coupon && coupon.totalCents === 0 ? 'Confirmar pedido' : embedded ? 'Continuar para pagamento' : 'Confirmar e ir para pagamento'}</button>
+        <button className="button" disabled={loading || !legalConsentAccepted}>{loading ? <LoaderCircle className="spin" size={17}/> : <LockKeyhole size={17}/>} {loading ? 'Preparando…' : coupon && coupon.totalCents === 0 ? 'Confirmar pedido' : embedded ? 'Continuar para pagamento' : 'Confirmar e ir para pagamento'}</button>
       </form>
     </section>
 

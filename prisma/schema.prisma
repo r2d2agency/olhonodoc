@@ -251,6 +251,9 @@ model Order {
   subtotalCents  Int?
   discountCents  Int                @default(0)
   totalCents     Int?
+  legalConsentAt DateTime?
+  legalConsentVersion String?
+  legalConsentIp String?
   isBonus        Boolean            @default(false)
   bonusReason    String?
   createdAt      DateTime           @default(now())

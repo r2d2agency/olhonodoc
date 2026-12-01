@@ -1,9 +1,18 @@
 import { NextResponse } from 'next/server';
+import { isIP } from 'node:net';
 import { getCurrentUser, normalizeDigits } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { CouponError, normalizeCouponCode, releaseStaleRedemptions, resolveCoupon, syncRedemptionCount } from '@/lib/coupons';
 import { activePriceCents } from '@/lib/pricing';
 import { logger, logRequest } from '@/lib/logger';
+
+const LEGAL_CONSENT_VERSION = 'checkout-legal-v1';
+
+function getClientIp(request: Request) {
+  const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  const candidates = [request.headers.get('cf-connecting-ip')?.trim(), request.headers.get('x-real-ip')?.trim(), forwarded];
+  return candidates.find((candidate): candidate is string => Boolean(candidate && isIP(candidate))) || null;
+}
 
 function validCpfCnpj(value: string) {
   const digits = normalizeDigits(value);
@@ -30,6 +39,7 @@ export const POST = logRequest('checkout.prepare', async (request: Request) => {
     const user = await getCurrentUser();
     if (!user || user.role !== 'CUSTOMER' || !user.email) return NextResponse.json({ error: 'Faça login para continuar.' }, { status: 401 });
     const body = await request.json().catch(() => null);
+    if (body?.legalConsentAccepted !== true) return NextResponse.json({ error: 'Aceite os termos e políticas para continuar.' }, { status: 400 });
     const productSlug = typeof body?.productSlug === 'string' ? body.productSlug : '';
     const plate = typeof body?.plate === 'string' ? body.plate.replace(/[^a-zA-Z0-9]/g, '').toUpperCase() : '';
     const chassi = typeof body?.chassi === 'string' ? body.chassi.replace(/[^a-zA-Z0-9]/g, '').toUpperCase() : '';
@@ -68,6 +78,8 @@ export const POST = logRequest('checkout.prepare', async (request: Request) => {
       }
     }
     const totalCents = subtotalCents - discountCents;
+    const legalConsentAt = new Date();
+    const legalConsentIp = getClientIp(request);
 
     // Resgates de pedidos que ninguém retomou não devem segurar o cupom.
     const released = await releaseStaleRedemptions().catch(() => 0);
@@ -80,8 +92,8 @@ export const POST = logRequest('checkout.prepare', async (request: Request) => {
     const order = await prisma.$transaction(async (tx) => {
       // O pedido pendente é reaproveitado; se o cupom mudou, os valores são
       // recalculados e o resgate anterior é estornado.
-      const current = existing || await tx.order.create({ data: { plate, chassi: chassi || null, productId: product.id, customerId: customer.id, amountCents: totalCents, subtotalCents, discountCents, totalCents, couponId, status: 'PENDING' } });
-      if (existing) await tx.order.update({ where: { id: existing.id }, data: { amountCents: totalCents, subtotalCents, discountCents, totalCents, couponId, ...(chassi ? { chassi } : {}) } });
+      const current = existing || await tx.order.create({ data: { plate, chassi: chassi || null, productId: product.id, customerId: customer.id, amountCents: totalCents, subtotalCents, discountCents, totalCents, couponId, legalConsentAt, legalConsentVersion: LEGAL_CONSENT_VERSION, legalConsentIp, status: 'PENDING' } });
+      if (existing) await tx.order.update({ where: { id: existing.id }, data: { amountCents: totalCents, subtotalCents, discountCents, totalCents, couponId, legalConsentAt, legalConsentVersion: LEGAL_CONSENT_VERSION, legalConsentIp, ...(chassi ? { chassi } : {}) } });
       // Há um resgate por pedido (orderId é único): ele é reaproveitado e
       // reativado quando o cliente troca o cupom.
       const redemption = await tx.couponRedemption.findUnique({ where: { orderId: current.id } });
@@ -111,4 +123,3 @@ export const POST = logRequest('checkout.prepare', async (request: Request) => {
     return NextResponse.json({ error: 'Não foi possível preparar o checkout.' }, { status: 500 });
   }
 });
-

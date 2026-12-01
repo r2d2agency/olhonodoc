@@ -73,8 +73,8 @@ export default function AuthModal({ open, onClose, onSuccess, initialMode = 'log
         {error && <p className="auth-message auth-error">{error}</p>}
         <button className="button" disabled={loading}>{loading ? <LoaderCircle className="spin" size={17}/> : <Check size={17}/>} {loading ? 'Aguarde…' : mode === 'login' ? 'Entrar' : 'Criar cadastro'}</button>
       </form>}
-      <button type="button" className="auth-change" onClick={() => { if (forgotMode) { setForgotMode(false); return; } setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}>
-        {forgotMode ? 'Voltar para login' : mode === 'login' ? 'Primeiro acesso? Criar cadastro' : 'Já tenho cadastro'}
+      <button type="button" className={`auth-change${mode === 'login' && !forgotMode ? ' auth-register-toggle' : ''}`} onClick={() => { if (forgotMode) { setForgotMode(false); return; } setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}>
+        {forgotMode ? 'Voltar para login' : mode === 'login' ? 'Primeiro acesso? Criar conta' : 'Já tenho cadastro'}
       </button>
     </div>
   </div>, document.body);

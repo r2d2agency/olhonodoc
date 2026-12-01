@@ -127,7 +127,7 @@ export default function QueriesTab({ queries, loading, onReload, onNewQuery }: {
                     {expanded ? 'Ocultar detalhes' : 'Ver detalhes'} <ChevronDown size={15} className={expanded ? 'is-expanded' : ''} />
                   </button>
                 </div>
-                {processing && <div className="customer-query-processing-notice"><Clock3 size={18}/><div><strong>Sua consulta está sendo preparada</strong><span>Aguarde: não precisa ficar nesta página. Avisaremos você por e-mail assim que o relatório estiver disponível.</span></div></div>}
+                {(processing || pending) && <div className={`customer-query-processing-notice${pending ? ' is-pending' : ''}`}><Clock3 size={18}/><div><strong>{pending ? 'Pedido aguardando pagamento' : 'Sua consulta está sendo preparada'}</strong><span>{pending ? 'Assim que o pagamento for confirmado, iniciaremos o processamento. Avisaremos você por e-mail quando o relatório estiver disponível.' : 'Não precisa ficar nesta página. Avisaremos você por e-mail assim que o relatório estiver disponível.'}</span></div></div>}
                 {expanded && <div className="customer-query-details">
                 <p>{statusHint(item)}</p>
                 <div className="customer-query-meta"><span><small>Consulta</small><strong>{item.product.name}</strong></span><span><small>Código da consulta</small><strong>{queryCode}</strong></span></div>
