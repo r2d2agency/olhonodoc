@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Bell, CarFront, Check, ChevronRight, CircleHelp, Clock3, CreditCard, FileText, Plus, Search, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, Bell, CarFront, Check, ChevronRight, CircleHelp, Clock3, CreditCard, FileText, ShieldCheck, Sparkles } from 'lucide-react';
 import type { CatalogProduct } from '@/lib/catalog';
 import { readJson } from '@/lib/client-response';
 import AccountOverview from './account-overview';
@@ -21,19 +21,19 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
   const [tab, setTab] = useState<Tab>('inicio'); const [queries, setQueries] = useState<AccountQuery[]>([]); const [queriesLoading, setQueriesLoading] = useState(true); const [profile, setProfile] = useState<Profile>(emptyProfile); const [profileMessage, setProfileMessage] = useState(''); const [profileError, setProfileError] = useState(''); const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '' }); const [passwordMessage, setPasswordMessage] = useState(''); const [passwordError, setPasswordError] = useState('');
   const [plate, setPlate] = useState(initialPlate.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 7));
   const [plateError, setPlateError] = useState('');
-  const [showPlans, setShowPlans] = useState(Boolean(initialPlate)); const [aggregate, setAggregate] = useState<Record<string, unknown> | null>(null); const [aggregateLoading, setAggregateLoading] = useState(Boolean(initialPlate)); const [aggregateError, setAggregateError] = useState('');
+  const [plateSearchComplete, setPlateSearchComplete] = useState(false);
+  const [aggregate, setAggregate] = useState<Record<string, unknown> | null>(null); const [aggregateLoading, setAggregateLoading] = useState(Boolean(initialPlate)); const [aggregateError, setAggregateError] = useState('');
   const [consultationModalOpen, setConsultationModalOpen] = useState(false);
   const aggregateRequestId = useRef(0);
   const firstName = name.trim().split(/\s+/)[0] || 'Cliente';
-  const plateInput = plate || initialPlate;
   function updatePlateDraft(value: string) {
     aggregateRequestId.current += 1;
     setPlate(value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 7));
     setPlateError('');
+    setPlateSearchComplete(false);
     setAggregate(null);
     setAggregateError('');
     setAggregateLoading(false);
-    setShowPlans(false);
   }
   useEffect(() => { fetch('/api/account/profile').then(readJson).then(body => { if (body.data) setProfile(body.data); }).catch(() => undefined); }, [email]);
   async function saveProfile(event: React.FormEvent) { event.preventDefault(); setProfileError(''); setProfileMessage(''); const response = await fetch('/api/account/profile', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(profile) }); const body = await readJson(response); if (!response.ok) setProfileError(body.error || 'Não foi possível salvar.'); else { setProfile(body.data); setProfileMessage('Dados atualizados.'); } }
@@ -51,6 +51,7 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
     if (!initialPlate || typeof window === 'undefined') return;
     const url = new URL(window.location.href);
     if (url.searchParams.get('selecionar') !== '1') return;
+    setPlateSearchComplete(true);
     setConsultationModalOpen(true);
     url.searchParams.delete('selecionar');
     window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
@@ -88,26 +89,32 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
       if (requestId === aggregateRequestId.current) setAggregateLoading(false);
     }
   }
-  useEffect(() => { if (initialPlate) void loadAggregates(initialPlate.replace(/[^a-zA-Z0-9]/g, '').toUpperCase()); }, [initialPlate]);
+  useEffect(() => {
+    if (!initialPlate) return;
+    void loadAggregates(initialPlate.replace(/[^a-zA-Z0-9]/g, '').toUpperCase());
+  }, [initialPlate]);
 
-  function selectPlate(value: string) {
-    const normalized = value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 7);
-    if (!normalized) return;
-    setPlate(normalized); setShowPlans(true);
-    window.history.replaceState(null, '', `/minha-conta?placa=${normalized}`);
-    void loadAggregates(normalized).then((loaded) => {
-      if (loaded) setConsultationModalOpen(true);
-    });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  function startNewQuery() {
+    aggregateRequestId.current += 1;
+    setPlate('');
+    setPlateError('');
+    setPlateSearchComplete(false);
+    setAggregate(null);
+    setAggregateError('');
+    setAggregateLoading(false);
+    window.history.replaceState(null, '', '/minha-conta');
   }
 
   async function submitPlate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const normalized = plate.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
     if (normalized.length !== 7) { setPlateError('Informe uma placa com 7 caracteres.'); return; }
-    setPlateError(''); setShowPlans(true);
+    setPlateError('');
     window.history.replaceState(null, '', `/minha-conta?placa=${normalized}${source ? `&origem=${encodeURIComponent(source)}` : ''}`);
-    if (await loadAggregates(normalized)) setConsultationModalOpen(true);
+    if (await loadAggregates(normalized)) {
+      setPlateSearchComplete(true);
+      setConsultationModalOpen(true);
+    }
   }
 
   return <main className="customer-portal">
@@ -124,16 +131,14 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
       </aside>
 
       <section className="customer-main">
-        <header className="customer-topbar"><div className="customer-breadcrumb">Minha conta <ChevronRight size={14}/> <span>{tab === 'inicio' ? 'Visão geral' : tab === 'veiculos' ? 'Meus veículos' : tab === 'pagamentos' ? 'Pagamentos' : 'Minhas consultas'}</span></div><div className="customer-top-actions">{tab === 'inicio' && <form className="customer-top-plate" onSubmit={submitPlate}><span className="customer-top-plate-label">MERCOSUL</span><div className="customer-top-plate-input"><span>BR</span><input aria-label="Placa para nova consulta" value={plate} onChange={(event) => updatePlateDraft(event.target.value)} placeholder="ABC1D23" maxLength={7} autoComplete="off"/></div><button type="submit">Nova consulta <ArrowRight size={14}/></button></form>}<span className="customer-protected"><ShieldCheck size={15}/> Área segura</span><button aria-label="Notificações" className="customer-icon-button" title="Notificações"><Bell size={18}/></button></div></header>
+        <header className="customer-topbar"><div className="customer-breadcrumb">Minha conta <ChevronRight size={14}/> <span>{tab === 'inicio' ? 'Visão geral' : tab === 'veiculos' ? 'Meus veículos' : tab === 'pagamentos' ? 'Pagamentos' : 'Minhas consultas'}</span></div><div className="customer-top-actions"><span className="customer-protected"><ShieldCheck size={15}/> Área segura</span><button aria-label="Notificações" className="customer-icon-button" title="Notificações"><Bell size={18}/></button></div></header>
 
         {tab === 'inicio' && <>
           <section className="customer-welcome"><div><span className="customer-eyebrow">SEU ESPAÇO, SUAS DECISÕES</span><h1>Olá, {firstName}<span>.</span></h1><p>Escolha uma placa e a consulta certa para decidir com mais segurança.</p></div><div className="customer-welcome-art"><div className="customer-orbit orbit-one"/><div className="customer-orbit orbit-two"/><CarFront size={48}/><span>OD</span></div></section>
           <div className="customer-status-strip"><div className="customer-status-icon"><Clock3 size={19}/></div><div><strong>{queries.length ? `${queries.length} consulta(s) no seu histórico` : 'Seu histórico começa aqui'}</strong><p>{queries.length ? `${vehicleCount} veículo(s) acompanhado(s) na sua conta.` : 'Assim que você fizer uma consulta, o andamento e o relatório aparecerão nesta área.'}</p></div><span className="customer-status-pill">Tudo em dia</span></div>
-          <section className={`customer-step-card customer-start-card ${showPlans ? '' : 'step-current'}`}><div className="customer-step-badge">1</div><div className="customer-step-heading"><span className="customer-eyebrow">ETAPA 1 · VEÍCULO</span><h2>Qual carro você está avaliando?</h2><p>Informe a placa para carregar os dados básicos do veículo.</p></div>{plate && (aggregateLoading || aggregateError || aggregate || showPlans) && <div className="customer-aggregate-banner">{aggregateLoading ? <><Clock3 size={18}/> Buscando os dados básicos da placa {plate}…</> : aggregateError ? <><CircleHelp size={18}/> {aggregateError}</> : aggregate ? <><CarFront size={18}/><div><strong>{String(aggregate.marca || 'Marca não informada')} {String(aggregate.modelo || '')}</strong><div className="customer-aggregate-details">{[['Placa', 'placa'], ['Ano modelo', 'anoModelo'], ['Ano fabricação', 'anoFabricacao'], ['Cor', 'cor'], ['Combustível', 'combustivel'], ['Situação', 'situacao'], ['UF', 'Uf'], ['Município', 'municipio'], ['Chassi', 'chassi']].map(([label, key]) => <span key={key}><small>{label}</small><b>{String(aggregate[key] || 'Não informado')}</b></span>)}</div></div><Check size={18}/></> : <><Clock3 size={18}/> Não encontramos dados agregados para esta placa.</>}</div>}
-            <form className="customer-plate-form" onSubmit={submitPlate}><label htmlFor="customer-plate">Placa do veículo</label><div className="customer-plate-row"><div className="customer-plate-input"><span>BR</span><input id="customer-plate" value={plate} onChange={(event) => updatePlateDraft(event.target.value)} placeholder="ABC1D23" maxLength={7} autoComplete="off" aria-invalid={Boolean(plateError)} aria-describedby={plateError ? 'customer-plate-error' : undefined}/></div><button className="customer-primary-button" type="submit">Ver consultas disponíveis <ArrowRight size={17}/></button></div>{plateError && <p id="customer-plate-error" className="customer-inline-error" role="alert">{plateError}</p>}</form>
+          <section className="customer-step-card customer-start-card step-current"><div className="customer-step-badge">1</div><div className="customer-step-heading"><span className="customer-eyebrow">ETAPA 1 · VEÍCULO</span><h2>Qual carro você está avaliando?</h2><p>Informe a placa para carregar os dados básicos do veículo.</p></div>{plate && (aggregateLoading || aggregateError || aggregate || plateSearchComplete) && <div className="customer-aggregate-banner">{aggregateLoading ? <><Clock3 size={18}/> Buscando os dados básicos da placa {plate}…</> : aggregateError ? <><CircleHelp size={18}/> {aggregateError}</> : aggregate ? <><CarFront size={18}/><div><strong>{String(aggregate.marca || 'Marca não informada')} {String(aggregate.modelo || '')}</strong><div className="customer-aggregate-details">{[['Placa', 'placa'], ['Ano modelo', 'anoModelo'], ['Ano fabricação', 'anoFabricacao'], ['Cor', 'cor'], ['Combustível', 'combustivel'], ['Situação', 'situacao'], ['UF', 'Uf'], ['Município', 'municipio'], ['Chassi', 'chassi']].map(([label, key]) => <span key={key}><small>{label}</small><b>{String(aggregate[key] || 'Não informado')}</b></span>)}</div></div><Check size={18}/></> : <><Clock3 size={18}/> Não encontramos dados agregados para esta placa.</>}</div>}
+            <form className="customer-plate-form" onSubmit={submitPlate}><label htmlFor="customer-plate">Placa do veículo</label><div className="customer-plate-row"><div className="customer-plate-input"><span>BR</span><input id="customer-plate" value={plate} onChange={(event) => updatePlateDraft(event.target.value)} placeholder="ABC1D23" maxLength={7} autoComplete="off" disabled={plateSearchComplete || aggregateLoading} aria-invalid={Boolean(plateError)} aria-describedby={plateError ? 'customer-plate-error' : undefined}/></div>{plateSearchComplete ? <button className="customer-primary-button" type="button" onClick={startNewQuery}>Nova consulta <ArrowRight size={17}/></button> : <button className="customer-primary-button" type="submit" disabled={aggregateLoading}>Consultar <ArrowRight size={17}/></button>}</div>{plateError && <p id="customer-plate-error" className="customer-inline-error" role="alert">{plateError}</p>}</form>
           </section>
-          <section className="customer-step-card customer-plan-section step-current"><div className="customer-step-badge">2</div><div className="customer-step-heading"><span className="customer-eyebrow">ETAPA 2 · ESCOLHA SUA CONSULTA</span><h2>Qual consulta vamos fazer hoje?</h2><p>Selecione o nível de informação para a placa {plateInput}.</p></div><div className="customer-vehicle-preview"><div className="customer-vehicle-icon"><CarFront size={23}/></div><div><small>PLACA INFORMADA</small><strong>{plateInput || 'Aguardando placa'}</strong></div><span className="customer-not-connected">{aggregate ? <><Check size={14}/> Dados básicos carregados</> : <><Clock3 size={14}/> Aguardando dados disponíveis</>}</span></div><button className="customer-primary-button" type="button" disabled={!plateInput || aggregateLoading} onClick={() => setConsultationModalOpen(true)}>Selecionar consulta <ArrowRight size={17}/></button><div className="customer-integration-note"><span><ShieldCheck size={16}/></span><p><strong>Próximo passo: seus dados de compra</strong> Ao selecionar um plano, você informa o endereço e revisa o pedido. O pagamento será confirmado em uma etapa própria.</p></div></section>
-          <section className="customer-step-card customer-upsell step-current"><div className="customer-step-badge">3</div><div className="customer-upsell-icon"><CreditCard size={21}/></div><div><span className="customer-eyebrow">ETAPA 3 · PAGAMENTO</span><h3>Confirme os dados e faça o pagamento</h3><p>Ao escolher uma consulta acima, você avança para a compra e o pagamento em etapa própria.</p></div></section>
         </>}
 
         {tab === 'veiculos' && <VehiclesTab queries={queries} onNewQuery={() => setTab('inicio')} />}
@@ -145,7 +150,7 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
     <FloatingWhatsApp />
     <ConsultationSelectModal
       open={consultationModalOpen}
-      plate={plateInput}
+      plate={plate}
       products={products}
       aggregate={aggregate}
       onClose={() => setConsultationModalOpen(false)}

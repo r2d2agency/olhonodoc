@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { ArrowDownToLine, ArrowRight, Check, Clock3, FileText, LoaderCircle, Receipt, RefreshCw, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, ArrowRight, Check, ChevronDown, Clock3, FileText, LoaderCircle, Receipt, RefreshCw, Trash2 } from 'lucide-react';
 import type { AccountQuery } from './portal';
 
 export const ANALYSIS_THRESHOLD_MS = 15 * 60 * 1000;
@@ -16,15 +16,17 @@ function isInAnalysis(item: AccountQuery) {
 }
 
 function statusLabel(item: AccountQuery) {
-  if (isInAnalysis(item)) return 'Em análise técnica';
+  if (item.status === 'PENDING') return 'Aguardando pagamento';
+  if (item.query?.companyStatus === 'FAILED' || ['NOT_FOUND', 'AUTH_ERROR', 'INVALID_INPUT', 'NO_CREDITS', 'FORBIDDEN', 'EXPIRED'].includes(item.query?.companyStatus || '')) return 'Erro — contate o suporte';
+  if (item.query?.companyStatus === 'COMPLETED' && item.query.reportPdfGeneratedAt) return 'Disponível';
+  if (item.query?.companyStatus === 'COMPLETED' || ['PAID', 'SUBMITTED', 'PROCESSING', 'IN_ANALYSIS'].includes(item.status) || ['SUBMITTED', 'PROCESSING', 'IN_ANALYSIS'].includes(item.query?.companyStatus || '')) return 'Preparando consulta';
   const status = item.query?.companyStatus || item.status;
   const map: Record<string, string> = {
-    PENDING: 'Pagamento pendente',
     PAID: 'Pagamento confirmado',
     SUBMITTED: 'Processando sua consulta',
     PROCESSING: 'Processando sua consulta',
-    COMPLETED: 'Relatório pronto',
-    FAILED: 'Falhou — tente de novo',
+    COMPLETED: 'Preparando consulta',
+    FAILED: 'Erro — contate o suporte',
     CANCELLED: 'Cancelado',
     EXPIRED: 'Expirado',
   };
@@ -32,8 +34,11 @@ function statusLabel(item: AccountQuery) {
 }
 
 function statusHint(item: AccountQuery) {
-  if (isInAnalysis(item)) return 'Sua consulta foi encaminhada para a Mesa de Análise Técnica: nossa equipe especializada está avaliando inconsistências e casos que exigem atenção. Avisaremos por e-mail quando o relatório estiver pronto.';
-  if (item.query?.companyStatus === 'PROCESSING' || item.query?.companyStatus === 'SUBMITTED') return 'Sua consulta está sendo processada. Você será informado por e-mail quando ela for concluída. O processamento automático leva até 15 minutos.';
+  if (item.status === 'PENDING') return 'Pagamento pendente. Continue para concluir o pedido.';
+  if (item.query?.companyStatus === 'FAILED' || ['NOT_FOUND', 'AUTH_ERROR', 'INVALID_INPUT', 'NO_CREDITS', 'FORBIDDEN', 'EXPIRED'].includes(item.query?.companyStatus || '')) return 'Ocorreu um erro ao processar esta consulta. Entre em contato com o suporte e informe o código da consulta.';
+  if (item.query?.companyStatus === 'COMPLETED' && item.query.reportPdfGeneratedAt) return 'Consulta concluída. Seu relatório já está disponível.';
+  if (isInAnalysis(item)) return 'Sua consulta está com a equipe técnica. Avisaremos você por e-mail quando estiver disponível.';
+  if (item.query?.companyStatus === 'COMPLETED' || ['PAID', 'SUBMITTED', 'PROCESSING', 'IN_ANALYSIS'].includes(item.status) || ['SUBMITTED', 'PROCESSING', 'IN_ANALYSIS'].includes(item.query?.companyStatus || '')) return 'Sua consulta está sendo preparada. Avisaremos você por e-mail quando estiver disponível.';
   if (item.query?.companyStatus === 'COMPLETED') return 'Resultado recebido pela plataforma.';
   if (item.query?.requestSentAt) return 'Consulta enviada e aguardando atualização.';
   if (item.status === 'PENDING') return 'Pedido criado, mas o pagamento ainda não foi concluído. Continue de onde parou ou exclua para recomeçar.';
@@ -44,6 +49,7 @@ export default function QueriesTab({ queries, loading, onReload, onNewQuery }: {
   const [deletingId, setDeletingId] = useState('');
   const [refreshingId, setRefreshingId] = useState('');
   const [viewingId, setViewingId] = useState('');
+  const [detailsId, setDetailsId] = useState('');
   const [error, setError] = useState('');
   // Pedidos pendentes primeiro: são os que precisam de ação.
   const sorted = [...queries].sort((a, b) => {
@@ -103,20 +109,26 @@ export default function QueriesTab({ queries, loading, onReload, onNewQuery }: {
             const hasPdf = Boolean(item.query?.reportPdfGeneratedAt);
             const completed = item.query?.companyStatus === 'COMPLETED' && hasPdf;
             const awaitingPdf = item.query?.companyStatus === 'COMPLETED' && !hasPdf;
-            const inAnalysis = isInAnalysis(item);
-            const statusClass = inAnalysis ? 'in-analysis' : (item.query?.companyStatus || item.status).toLowerCase();
+            const failed = item.query?.companyStatus === 'FAILED' || ['NOT_FOUND', 'AUTH_ERROR', 'INVALID_INPUT', 'NO_CREDITS', 'FORBIDDEN', 'EXPIRED'].includes(item.query?.companyStatus || '');
+            const ready = completed;
+            const statusClass = pending ? 'pending' : failed ? 'failed' : ready ? 'completed' : item.query?.companyStatus === 'CANCELLED' || item.status === 'CANCELLED' ? 'cancelled' : 'processing';
             const refreshing = refreshingId === item.id;
+            const expanded = detailsId === item.id;
+            const queryCode = item.query?.codigoConsulta || item.id;
             return (
               <article className={`customer-query-card${pending ? ' is-pending' : ''}`} key={item.id}>
-                <div className="customer-query-card-head">
-                  <div>
-                    <span className="customer-eyebrow">{item.product.name}</span>
-                    <h3>{item.plate}</h3>
-                    <small>{new Date(item.createdAt).toLocaleDateString('pt-BR')} · {item.totalCents != null ? (item.totalCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : ''}</small>
-                  </div>
+                <div className="customer-query-row">
                   <span className={`customer-query-status ${statusClass}`}>{statusLabel(item)}</span>
+                  <strong className="customer-query-plate">{item.plate}</strong>
+                  <time className="customer-query-date" dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</time>
+                  <span className="customer-query-code" title={`Código da consulta: ${queryCode}`}>Cód. {queryCode}</span>
+                  <button className="customer-query-details-toggle" type="button" aria-expanded={expanded} onClick={() => setDetailsId(expanded ? '' : item.id)}>
+                    {expanded ? 'Ocultar detalhes' : 'Ver detalhes'} <ChevronDown size={15} className={expanded ? 'is-expanded' : ''} />
+                  </button>
                 </div>
+                {expanded && <div className="customer-query-details">
                 <p>{statusHint(item)}</p>
+                <div className="customer-query-meta"><span><small>Consulta</small><strong>{item.product.name}</strong></span><span><small>Código da consulta</small><strong>{queryCode}</strong></span></div>
                 {completed && (
                   <div className="customer-query-result">
                     <strong>Relatório disponível</strong>
@@ -155,11 +167,17 @@ export default function QueriesTab({ queries, loading, onReload, onNewQuery }: {
                     </button>
                   </div>
                 )}
-                {!pending && !completed && item.status !== 'CANCELLED' && (
+                {failed && (
+                  <div className="customer-query-actions">
+                    <Link className="customer-secondary-button" href="/contato">Chamar suporte <ArrowRight size={15} /></Link>
+                  </div>
+                )}
+                {!pending && !completed && !failed && item.status !== 'CANCELLED' && (
                   <div className="customer-query-actions">
                     <button className="customer-secondary-button" onClick={() => refreshStatus(item.id)} disabled={refreshing}>{refreshing ? <LoaderCircle size={15} className="spin" /> : <RefreshCw size={15} />} {refreshing ? 'Atualizando…' : 'Atualizar status'}</button>
                   </div>
                 )}
+                </div>}
               </article>
             );
           })}
@@ -167,17 +185,6 @@ export default function QueriesTab({ queries, loading, onReload, onNewQuery }: {
       )}
       {error && <p className="customer-inline-error">{error}</p>}
 
-      <div className="customer-lifecycle">
-        <div className="customer-lifecycle-head">
-          <div><span className="customer-eyebrow">COMO FUNCIONA O ANDAMENTO</span><h2>Do pedido ao relatório</h2></div>
-          <span className="customer-demo-badge">ETAPAS ILUSTRATIVAS</span>
-        </div>
-        <div className="customer-lifecycle-steps">
-          <article><span className="lifecycle-step-icon"><Check size={17} /></span><small>01 · PEDIDO</small><h3>Pagamento confirmado</h3><p>O status será atualizado após a confirmação do checkout.</p></article>
-          <article><span className="lifecycle-step-icon pending"><Clock3 size={17} /></span><small>02 · PROCESSAMENTO</small><h3>Consulta pendente</h3><p>A solicitação aguarda o retorno do provedor integrado.</p></article>
-          <article><span className="lifecycle-step-icon"><FileText size={17} /></span><small>03 · ENTREGA</small><h3>Relatório disponível</h3><p>O resultado poderá ser visualizado e baixado nesta área.</p></article>
-        </div>
-      </div>
       {viewingId && (
         <div className="customer-report-modal" onClick={() => setViewingId('')}>
           <div className="customer-report-modal-card" onClick={(e) => e.stopPropagation()}>
