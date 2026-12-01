@@ -1,41 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowRight, CarFront, LoaderCircle, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, CarFront, ShieldCheck, X } from 'lucide-react';
 import type { CatalogProduct } from '@/lib/catalog';
 import FeaturesAccordion from '@/components/features-accordion';
 import { trackEvent } from '@/lib/tracking';
-import { readJson } from '@/lib/client-response';
 
 type Props = {
   open: boolean;
   plate: string;
+  products: CatalogProduct[];
   aggregate?: Record<string, unknown> | null;
   onClose: () => void;
 };
 
-export default function ConsultationSelectModal({ open, plate, aggregate, onClose }: Props) {
-  const [products, setProducts] = useState<CatalogProduct[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    setLoading(true);
-    setError('');
-    fetch('/api/public/products', { cache: 'no-store' })
-      .then(async (r) => {
-        const body = await readJson(r);
-        if (!r.ok) throw new Error(body.error || 'Não foi possível carregar as consultas.');
-        if (!cancelled) setProducts(Array.isArray(body.data) ? body.data : []);
-      })
-      .catch((e) => { if (!cancelled) setError(e instanceof Error ? e.message : 'Não foi possível carregar as consultas.'); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [open]);
-
+export default function ConsultationSelectModal({ open, plate, products, aggregate, onClose }: Props) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -72,11 +52,9 @@ export default function ConsultationSelectModal({ open, plate, aggregate, onClos
           {vehicleLabel && <span className="consulta-modal-vehicle-name">{vehicleLabel}</span>}
         </div>
 
-        {loading && <div className="consulta-modal-loading"><LoaderCircle className="spin" size={20} /> Carregando consultas…</div>}
-        {error && <p className="auth-message auth-error">{error}</p>}
-
-        {!loading && !error && <div className="consulta-modal-grid">
-          {products.map((product) => (
+        {products.length > 0
+          ? <div className="consulta-modal-grid">
+            {products.map((product) => (
             <article key={product.slug} className={`consulta-modal-card ${product.featured ? 'featured' : ''}`}>
               {product.featured && <span className="consulta-modal-featured"><ShieldCheck size={13} /> Mais completa</span>}
               <h3>{product.shortName || product.name}</h3>
@@ -92,8 +70,9 @@ export default function ConsultationSelectModal({ open, plate, aggregate, onClos
                 </button>
               </div>
             </article>
-          ))}
-        </div>}
+            ))}
+          </div>
+          : <p className="auth-message auth-error">Não há consultas disponíveis no momento.</p>}
       </div>
     </div>,
     document.body

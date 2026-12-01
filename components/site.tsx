@@ -8,7 +8,6 @@ import { CatalogProduct } from '@/lib/catalog';
 import { captureAttribution, trackEvent } from '@/lib/tracking';
 import { readJson } from '@/lib/client-response';
 import AuthModal from '@/components/auth-modal';
-import ConsultationSelectModal from '@/components/consultation-select-modal';
 
 export function Header() {
   const [open, setOpen] = useState(false);
@@ -38,8 +37,9 @@ export function PlateInput({ dark = false }: { dark?: boolean }) {
   const [turnstileToken, setTurnstileToken] = useState('');
   const [recaptchaSiteKey, setRecaptchaSiteKey] = useState('');
   const [aggregate, setAggregate] = useState<Record<string, unknown> | null>(null);
+  const [aggregateError, setAggregateError] = useState('');
+  const [hasSearched, setHasSearched] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [consultModalOpen, setConsultModalOpen] = useState(false);
   const turnstileRef = useRef<HTMLDivElement | null>(null);
   const id = useId();
   const normalized = plate.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
@@ -99,12 +99,15 @@ export function PlateInput({ dark = false }: { dark?: boolean }) {
     return '';
   }
 
-  async function openConsultationFlow(currentAggregate: Record<string, unknown> | null) {
-    setAggregate(currentAggregate);
+  function accountUrl() {
+    return `/minha-conta?placa=${encodeURIComponent(normalized)}&selecionar=1`;
+  }
+
+  async function openConsultationFlow() {
     try {
       const r = await fetch('/api/auth/session', { cache: 'no-store' });
       const data = await readJson(r);
-      if (data.authenticated) { setConsultModalOpen(true); return; }
+      if (data.authenticated) { window.location.href = accountUrl(); return; }
     } catch { /* cai para auth modal */ }
     setAuthModalOpen(true);
   }
@@ -113,11 +116,13 @@ export function PlateInput({ dark = false }: { dark?: boolean }) {
     event.preventDefault();
     if (normalized.length !== 7) { setError('Digite uma placa com 7 caracteres.'); return; }
     setError('');
+    setAggregate(null);
+    setAggregateError('');
+    setHasSearched(false);
     captureAttribution();
     trackEvent('plate_submitted', { plate: normalized });
     try { localStorage.setItem('olhonodoc_plate', normalized); } catch {}
     setLoading(true);
-    let nextAggregate: Record<string, unknown> | null = null;
     try {
       const recaptchaToken = await getRecaptchaToken();
       const response = await fetch('/api/vehicle/aggregates', {
@@ -127,14 +132,18 @@ export function PlateInput({ dark = false }: { dark?: boolean }) {
       });
       const result = await readJson(response);
       if (!response.ok) { setError(result.error || 'Não foi possível consultar.'); return; }
-      nextAggregate = result.data?.aggregates ?? null;
+      const nextAggregate: Record<string, unknown> | null = result.data?.aggregates ?? null;
+      setAggregate(nextAggregate);
+      if (!nextAggregate) {
+        setAggregateError(result.data?.request?.mensagem || 'Não encontramos dados agregados para esta placa. Você ainda pode continuar com a consulta.');
+      }
+      setHasSearched(true);
     } catch {
       setError('Falha de rede ao consultar.');
       return;
     } finally {
       setLoading(false);
     }
-    await openConsultationFlow(nextAggregate);
   }
 
   return <>
@@ -158,19 +167,34 @@ export function PlateInput({ dark = false }: { dark?: boolean }) {
       </div>
       {error
         ? <div className="plate-error" id={`${id}-error`} role="alert">{error}</div>
-        : <div className="plate-note"><ShieldCheck size={14} /> Cadastro rápido · escolha a consulta após o acesso</div>}
+        : <div className="plate-note"><ShieldCheck size={14} /> Dados básicos do veículo antes de escolher uma consulta</div>}
     </form>
+    {hasSearched && <div className="plate-journey">
+      <section className="plate-journey-card">
+        <strong>Placa {normalized}</strong>
+        <h3>{aggregate ? 'Veículo encontrado' : 'Não encontramos os dados do veículo'}</h3>
+        {aggregate ? <>
+          <div className="journey-aggregate-grid">
+            {[['Marca', 'marca'], ['Modelo', 'modelo'], ['Ano modelo', 'anoModelo'], ['Ano fabricação', 'anoFabricacao'], ['Cor', 'cor'], ['Combustível', 'combustivel'], ['Situação', 'situacao'], ['UF', 'Uf'], ['Município', 'municipio']].map(([label, key]) => {
+              const value = aggregate[key];
+              return value ? <div key={key}><small>{label}</small><b>{String(value)}</b></div> : null;
+            })}
+          </div>
+          {aggregateError && <p>{aggregateError}</p>}
+        </> : <p>{aggregateError}</p>}
+        <p>Para realizar a consulta completa, entre na sua conta ou crie seu cadastro.</p>
+        <div className="journey-actions">
+          <button className="button" type="button" onClick={() => { void openConsultationFlow(); }}>
+            Realizar consulta <ArrowRight size={15} />
+          </button>
+        </div>
+      </section>
+    </div>}
     <AuthModal
       open={authModalOpen}
       onClose={() => setAuthModalOpen(false)}
-      onSuccess={() => { setAuthModalOpen(false); setConsultModalOpen(true); }}
+      onSuccess={() => { window.location.href = accountUrl(); }}
       plate={normalized}
-    />
-    <ConsultationSelectModal
-      open={consultModalOpen}
-      plate={normalized}
-      aggregate={aggregate}
-      onClose={() => setConsultModalOpen(false)}
     />
   </>;
 

@@ -6,6 +6,7 @@ import { ArrowRight, Bell, CarFront, Check, ChevronRight, CircleHelp, Clock3, Cr
 import type { CatalogProduct } from '@/lib/catalog';
 import { readJson } from '@/lib/client-response';
 import AccountOverview from './account-overview';
+import ConsultationSelectModal from '@/components/consultation-select-modal';
 import FeaturesAccordion from '@/components/features-accordion';
 import FloatingWhatsApp from '@/components/floating-whatsapp';
 import PaymentsTab from './payments-tab';
@@ -23,6 +24,7 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
   const [showPlateForm, setShowPlateForm] = useState(!initialPlate);
   const [plateError, setPlateError] = useState('');
   const [showPlans, setShowPlans] = useState(Boolean(initialPlate)); const [aggregate, setAggregate] = useState<Record<string, unknown> | null>(null); const [aggregateLoading, setAggregateLoading] = useState(Boolean(initialPlate)); const [aggregateError, setAggregateError] = useState('');
+  const [consultationModalOpen, setConsultationModalOpen] = useState(false);
   const firstName = name.trim().split(/\s+/)[0] || 'Cliente';
   const featured = useMemo(() => products.find((product) => product.featured) || products[0], [products]);
   const plateInput = plate || initialPlate;
@@ -38,6 +40,14 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
       window.history.replaceState(null, '', '/minha-conta');
     }
   }, []);
+  useEffect(() => {
+    if (!initialPlate || typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('selecionar') !== '1') return;
+    setConsultationModalOpen(true);
+    url.searchParams.delete('selecionar');
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  }, [initialPlate]);
   useEffect(() => { void reloadQueries(); }, [email]);
   const vehicleCount = new Set(queries.map((query) => query.plate)).size;
   async function loadAggregates(normalized: string) { setAggregate(null); setAggregateError(''); setAggregateLoading(true); try { const response = await fetch('/api/account/aggregates', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plate: normalized }) }); const body = await readJson(response); if (!response.ok) throw new Error(body.error || 'Não foi possível consultar o veículo.'); if (body.data.status === 'AUTH_ERROR' || body.data.status === 'INVALID_INPUT' || body.data.status === 'FAILED') throw new Error(body.data.request?.mensagem || 'A Company não conseguiu concluir a consulta.'); if (body.data.status === 'PROCESSING') { setAggregateError('A Company recebeu a consulta e está processando os dados.'); return; } setAggregate(body.data.aggregates || null); } catch (error) { setAggregateError(error instanceof Error ? error.message : 'Não foi possível consultar o veículo.'); } finally { setAggregateLoading(false); } }
@@ -94,5 +104,12 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
     </div>
     <footer className="customer-footer"><div><img src="/logo-olho-no-doc.png" alt="Olho no Doc"/><span>Informação para você decidir melhor antes de comprar um veículo.</span></div><small>Olho no Doc Tecnologia e Informações Veiculares Ltda · CNPJ 69.283.015/0001-00</small></footer>
     <FloatingWhatsApp />
+    <ConsultationSelectModal
+      open={consultationModalOpen}
+      plate={plateInput}
+      products={products}
+      aggregate={aggregate}
+      onClose={() => setConsultationModalOpen(false)}
+    />
   </main>;
 }

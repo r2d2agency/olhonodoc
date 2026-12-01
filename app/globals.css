@@ -420,7 +420,6 @@ body{padding-bottom:65px}
 .consulta-modal-vehicle small{display:block;color:#607682;font-size:.62rem;font-weight:800;letter-spacing:.08em}
 .consulta-modal-vehicle strong{display:block;color:#17394c;font-size:1rem;letter-spacing:.06em}
 .consulta-modal-vehicle-name{margin-left:auto;color:#52707c;font-size:.78rem;font-weight:600;text-align:right}
-.consulta-modal-loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:28px;color:#52707c;font-size:.86rem}
 .consulta-modal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .consulta-modal-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:18px;border:1px solid #dce7ed;border-radius:12px;background:#fff}
 .consulta-modal-card.featured{border-color:#0b6e9c;box-shadow:0 8px 24px rgba(11,110,156,.1)}
