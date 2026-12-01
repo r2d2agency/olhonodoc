@@ -91,7 +91,9 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
   }
   useEffect(() => {
     if (!initialPlate) return;
-    void loadAggregates(initialPlate.replace(/[^a-zA-Z0-9]/g, '').toUpperCase());
+    void loadAggregates(initialPlate.replace(/[^a-zA-Z0-9]/g, '').toUpperCase()).then((loaded) => {
+      if (loaded) setPlateSearchComplete(true);
+    });
   }, [initialPlate]);
 
   function startNewQuery() {
@@ -111,10 +113,7 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
     if (normalized.length !== 7) { setPlateError('Informe uma placa com 7 caracteres.'); return; }
     setPlateError('');
     window.history.replaceState(null, '', `/minha-conta?placa=${normalized}${source ? `&origem=${encodeURIComponent(source)}` : ''}`);
-    if (await loadAggregates(normalized)) {
-      setPlateSearchComplete(true);
-      setConsultationModalOpen(true);
-    }
+    if (await loadAggregates(normalized)) setPlateSearchComplete(true);
   }
 
   return <main className="customer-portal">
@@ -136,8 +135,8 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
         {tab === 'inicio' && <>
           <section className="customer-welcome"><div><span className="customer-eyebrow">SEU ESPAÇO, SUAS DECISÕES</span><h1>Olá, {firstName}<span>.</span></h1><p>Escolha uma placa e a consulta certa para decidir com mais segurança.</p></div><div className="customer-welcome-art"><div className="customer-orbit orbit-one"/><div className="customer-orbit orbit-two"/><CarFront size={48}/><span>OD</span></div></section>
           <div className="customer-status-strip"><div className="customer-status-icon"><Clock3 size={19}/></div><div><strong>{queries.length ? `${queries.length} consulta(s) no seu histórico` : 'Seu histórico começa aqui'}</strong><p>{queries.length ? `${vehicleCount} veículo(s) acompanhado(s) na sua conta.` : 'Assim que você fizer uma consulta, o andamento e o relatório aparecerão nesta área.'}</p></div><span className="customer-status-pill">Tudo em dia</span></div>
-          <section className="customer-step-card customer-start-card step-current"><div className="customer-step-badge">1</div><div className="customer-step-heading"><span className="customer-eyebrow">ETAPA 1 · VEÍCULO</span><h2>Qual carro você está avaliando?</h2><p>Informe a placa para carregar os dados básicos do veículo.</p></div>{plate && (aggregateLoading || aggregateError || aggregate || plateSearchComplete) && <div className="customer-aggregate-banner">{aggregateLoading ? <><Clock3 size={18}/> Buscando os dados básicos da placa {plate}…</> : aggregateError ? <><CircleHelp size={18}/> {aggregateError}</> : aggregate ? <><CarFront size={18}/><div><strong>{String(aggregate.marca || 'Marca não informada')} {String(aggregate.modelo || '')}</strong><div className="customer-aggregate-details">{[['Placa', 'placa'], ['Ano modelo', 'anoModelo'], ['Ano fabricação', 'anoFabricacao'], ['Cor', 'cor'], ['Combustível', 'combustivel'], ['Situação', 'situacao'], ['UF', 'Uf'], ['Município', 'municipio'], ['Chassi', 'chassi']].map(([label, key]) => <span key={key}><small>{label}</small><b>{String(aggregate[key] || 'Não informado')}</b></span>)}</div></div><Check size={18}/></> : <><Clock3 size={18}/> Não encontramos dados agregados para esta placa.</>}</div>}
-            <form className="customer-plate-form" onSubmit={submitPlate}><label htmlFor="customer-plate">Placa do veículo</label><div className="customer-plate-row"><div className="customer-plate-input"><span>BR</span><input id="customer-plate" value={plate} onChange={(event) => updatePlateDraft(event.target.value)} placeholder="ABC1D23" maxLength={7} autoComplete="off" disabled={plateSearchComplete || aggregateLoading} aria-invalid={Boolean(plateError)} aria-describedby={plateError ? 'customer-plate-error' : undefined}/></div>{plateSearchComplete ? <button className="customer-primary-button" type="button" onClick={startNewQuery}>Nova consulta <ArrowRight size={17}/></button> : <button className="customer-primary-button" type="submit" disabled={aggregateLoading}>Consultar <ArrowRight size={17}/></button>}</div>{plateError && <p id="customer-plate-error" className="customer-inline-error" role="alert">{plateError}</p>}</form>
+          <section className="customer-step-card customer-start-card step-current"><div className="customer-step-badge">1</div><div className="customer-step-heading"><span className="customer-eyebrow">ETAPA 1 · VEÍCULO</span><h2>Qual carro você está avaliando?</h2><p>Informe a placa para carregar os dados básicos do veículo.</p></div>{plate && (aggregateLoading || aggregateError || aggregate || plateSearchComplete) && <div className="customer-aggregate-banner">{aggregateLoading ? <><Clock3 size={18}/> Buscando os dados básicos da placa {plate}…</> : aggregateError ? <><CircleHelp size={18}/> {aggregateError}</> : aggregate ? <><CarFront size={18}/><div><strong>Veículo encontrado</strong><strong>{String(aggregate.marca || 'Marca não informada')} {String(aggregate.modelo || '')}</strong><div className="customer-aggregate-details">{[['Placa', 'placa'], ['Ano modelo', 'anoModelo'], ['Ano fabricação', 'anoFabricacao'], ['Cor', 'cor'], ['Combustível', 'combustivel'], ['Situação', 'situacao'], ['UF', 'Uf'], ['Município', 'municipio'], ['Chassi', 'chassi']].map(([label, key]) => <span key={key}><small>{label}</small><b>{String(aggregate[key] || 'Não informado')}</b></span>)}</div></div><Check size={18}/></> : <><Clock3 size={18}/> Não encontramos dados agregados para esta placa.</>}</div>}
+            <form className="customer-plate-form" onSubmit={submitPlate}><label htmlFor="customer-plate">Placa do veículo</label><div className="customer-plate-row"><div className="customer-plate-input"><span>BR</span><input id="customer-plate" value={plate} onChange={(event) => updatePlateDraft(event.target.value)} placeholder="ABC1D23" maxLength={7} autoComplete="off" disabled={plateSearchComplete || aggregateLoading} aria-invalid={Boolean(plateError)} aria-describedby={plateError ? 'customer-plate-error' : undefined}/></div>{plateSearchComplete ? <><button className="customer-primary-button" type="button" onClick={() => setConsultationModalOpen(true)}>Selecionar tipo de consulta <ArrowRight size={17}/></button><button className="customer-secondary-button" type="button" onClick={startNewQuery}>Nova consulta</button></> : <button className="customer-primary-button" type="submit" disabled={aggregateLoading}>Consultar <ArrowRight size={17}/></button>}</div>{plateError && <p id="customer-plate-error" className="customer-inline-error" role="alert">{plateError}</p>}</form>
           </section>
         </>}
 
