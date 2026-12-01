@@ -2,6 +2,7 @@ import { renderGoldPdf, goldReportHtml, renderEssentialPdf, essentialReportHtml,
 import { renderGravamePdf, gravameReportHtml, gravameReportHash } from '@/lib/gravame-report';
 import { renderBinPdf, binReportHtml, binReportHash } from '@/lib/bin-report';
 import { renderEstadualPdf, estadualReportHtml, estadualReportHash } from '@/lib/estadual-report';
+import { addReportGlossary } from '@/lib/report-glossary';
 
 /** HTML da consulta interna conforme o produto da consulta. */
 export async function renderReportHtmlForProduct(options: {
@@ -13,11 +14,13 @@ export async function renderReportHtmlForProduct(options: {
   customerName?: string | null;
 }): Promise<string> {
   const { providerProduct, report, plate, status, message, customerName } = options;
-  if (providerProduct === 'conferi-gravame') return gravameReportHtml(report, plate, customerName || undefined);
-  if (providerProduct === 'conferi-bin') return binReportHtml(report, plate, customerName || undefined);
-  if (providerProduct === 'conferi-estadual') return estadualReportHtml(report, plate, customerName || undefined);
-  if (providerProduct === 'conferi-auto-veiculo') return essentialReportHtml(report as any, plate, status, message);
-  return goldReportHtml(report as any, plate, status, message);
+  let html: string;
+  if (providerProduct === 'conferi-gravame') html = await gravameReportHtml(report, plate, customerName || undefined);
+  else if (providerProduct === 'conferi-bin') html = await binReportHtml(report, plate, customerName || undefined);
+  else if (providerProduct === 'conferi-estadual') html = await estadualReportHtml(report, plate, customerName || undefined);
+  else if (providerProduct === 'conferi-auto-veiculo') html = await essentialReportHtml(report as any, plate, status, message);
+  else html = await goldReportHtml(report as any, plate, status, message);
+  return addReportGlossary(html);
 }
 
 /** Escolhe o renderer correto conforme o produto da consulta. */
