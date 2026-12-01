@@ -6,6 +6,7 @@ const KEY = 'site.footer';
 const defaults = {
   description: 'Informação para você decidir melhor antes de comprar um veículo.',
   copyright: '© 2026 Olho no Doc.',
+  address: '',
   social: { instagram: '', facebook: '', youtube: '', linkedin: '', whatsapp: '' },
   columns: [
     { title: 'Consultas', links: [{ label: 'Consulta Premium', href: '/consultas/consulta-premium' }, { label: 'Consulta Essencial', href: '/consultas/consulta-essencial' }, { label: 'Comparar consultas', href: '/comparar-consultas' }] },
@@ -31,7 +32,7 @@ export async function PUT(request: Request) {
   if (value.social && typeof value.social === 'object') {
     for (const key of Object.keys(social) as (keyof typeof social)[]) if (typeof value.social[key] === 'string') social[key] = value.social[key].slice(0, 500);
   }
-  const payload = { description: value.description, copyright: value.copyright, social, phone: String(value.phone || '').slice(0, 80), email: String(value.email || '').slice(0, 160), floatingWhatsapp: String(value.floatingWhatsapp || '').slice(0, 500), columns: value.columns };
+  const payload = { description: value.description, copyright: value.copyright, address: String(value.address || '').trim().slice(0, 300), social, phone: String(value.phone || '').slice(0, 80), email: String(value.email || '').slice(0, 160), floatingWhatsapp: String(value.floatingWhatsapp || '').slice(0, 500), columns: value.columns };
   const row = await prisma.setting.upsert({ where: { key: KEY }, create: { key: KEY, value: payload }, update: { value: payload } });
   return NextResponse.json(row.value);
 }

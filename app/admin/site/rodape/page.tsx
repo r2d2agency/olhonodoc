@@ -7,12 +7,12 @@ import { readJson } from '@/lib/client-response';
 type LinkItem = { label: string; href: string };
 type Column = { title: string; links: LinkItem[] };
 type FooterConfig = {
-  description: string; copyright: string; phone: string; email: string; floatingWhatsapp: string;
+  description: string; copyright: string; phone: string; email: string; address: string; floatingWhatsapp: string;
   social: { instagram: string; facebook: string; youtube: string; linkedin: string; whatsapp: string };
   columns: Column[];
 };
 const defaults: FooterConfig = {
-  description: '', copyright: '', phone: '', email: '', floatingWhatsapp: '',
+  description: '', copyright: '', phone: '', email: '', address: '', floatingWhatsapp: '',
   social: { instagram: '', facebook: '', youtube: '', linkedin: '', whatsapp: '' }, columns: [],
 };
 
@@ -44,6 +44,7 @@ export default function FooterAdminPage() {
         <label>Copyright<input value={config.copyright} onChange={e => setConfig({ ...config, copyright: e.target.value })}/></label>
         <label>Telefone de contato<input value={config.phone} onChange={e => setConfig({ ...config, phone: e.target.value })} placeholder="(00) 00000-0000"/></label>
         <label>E-mail de contato<input value={config.email} onChange={e => setConfig({ ...config, email: e.target.value })} placeholder="contato@olhonodoc.com"/></label>
+        <label className="wide">Endereço exibido acima do CNPJ<input value={config.address} onChange={e => setConfig({ ...config, address: e.target.value })} placeholder="Rua, número, bairro, cidade - UF, CEP"/></label>
       </div>
     </section>
 

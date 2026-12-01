@@ -33,6 +33,7 @@ export default function SiteFooter() {
     {(config.phone || config.email) && <div className="footer-contact">{config.phone && <a href={`tel:${config.phone.replace(/\D/g, '')}`}><Phone size={14}/> {config.phone}</a>}{config.email && <a href={`mailto:${config.email}`}><Mail size={14}/> {config.email}</a>}</div>}
     {config.floatingWhatsapp && <a className="whatsapp-float" href={config.floatingWhatsapp} target="_blank" rel="noopener noreferrer" aria-label="Conversar no WhatsApp"><MessageCircle size={26}/></a>}
     <div className="footer-ssl"><img src="/selo-ssl.svg" alt="Site 100% seguro — SSL certificado"/><img src="/selo-google-seguro.svg" alt="Site seguro — clique para verificar"/></div>
+    {config.address && <div className="footer-address">{config.address}</div>}
     <div className="footer-bottom"><span>{copyrightText}</span><span>Consulte antes de comprar.</span></div>
   </footer>;
 }

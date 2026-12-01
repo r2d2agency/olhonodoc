@@ -6,6 +6,7 @@ export const defaultFooter = {
   social: { instagram: '', facebook: '', youtube: '', linkedin: '', whatsapp: '' } as SocialLinks,
   phone: '',
   email: '',
+  address: '',
   floatingWhatsapp: '',
   columns: [
     { title: 'Consultas', links: [{ label: 'Consulta Premium', href: '/consultas/consulta-premium' }, { label: 'Consulta Essencial', href: '/consultas/consulta-essencial' }, { label: 'Comparar consultas', href: '/comparar-consultas' }] },
