@@ -4,6 +4,7 @@ import path from 'node:path';
 import puppeteer from 'puppeteer';
 import QRCode from 'qrcode';
 import { GRAVAME_HTML_TEMPLATE } from '@/lib/gravame-report-template';
+import { addReportLegalNotice } from '@/lib/report-legal-notice';
 
 const asRecord = (v: unknown): Record<string, unknown> => v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {};
 const norm = (v: unknown) => String(v ?? '').trim();
@@ -95,7 +96,7 @@ export async function gravameReportHtml(input: unknown, plate: string, customerN
       }
     }
   } catch { /* QR opcional */ }
-  return GRAVAME_HTML_TEMPLATE.replace('__DATA__', JSON.stringify(data));
+  return addReportLegalNotice(GRAVAME_HTML_TEMPLATE.replace('__DATA__', JSON.stringify(data)));
 }
 
 export async function renderGravamePdf(input: unknown, plate: string, customerName?: string) {

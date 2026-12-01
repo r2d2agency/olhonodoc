@@ -4,6 +4,7 @@ import path from 'node:path';
 import puppeteer from 'puppeteer';
 import QRCode from 'qrcode';
 import { ESTADUAL_HTML_TEMPLATE } from '@/lib/estadual-report-template';
+import { addReportLegalNotice } from '@/lib/report-legal-notice';
 
 const asRecord = (v: unknown): Record<string, unknown> => v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {};
 const norm = (v: unknown) => String(v ?? '').trim();
@@ -119,7 +120,7 @@ export async function estadualReportHtml(input: unknown, plate: string, customer
       }
     }
   } catch { /* QR opcional */ }
-  return ESTADUAL_HTML_TEMPLATE.replace('__DATA__', JSON.stringify(data));
+  return addReportLegalNotice(ESTADUAL_HTML_TEMPLATE.replace('__DATA__', JSON.stringify(data)));
 }
 
 export async function renderEstadualPdf(input: unknown, plate: string, customerName?: string) {

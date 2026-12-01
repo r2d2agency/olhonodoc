@@ -6,6 +6,7 @@ import QRCode from 'qrcode';
 import type { CompanyResponse } from '@/lib/company-conferi';
 import { MODEL_HTML_TEMPLATE } from '@/lib/gold-report-template';
 import { getActiveTemplateHtml } from '@/lib/admin/report-templates';
+import { addReportLegalNotice } from '@/lib/report-legal-notice';
 import { isNegative, isPositive, compareKey, stripBrand, plateWithDash, money, numberBR, dateBR, situacaoLabel } from '@/lib/gold-report-layout';
 
 const asRecord = (v: unknown): Record<string, unknown> => v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {};
@@ -1172,7 +1173,7 @@ export async function goldReportHtml(input: CompanyResponse, plate: string, stat
   } catch { /* QR opcional — não quebra o laudo */ }
 
   const template = await getActiveTemplateHtml();
-  return template.replace('__DATA__', JSON.stringify(data));
+  return addReportLegalNotice(template.replace('__DATA__', JSON.stringify(data)));
 }
 
 export async function essentialReportHtml(response: CompanyResponse, plate: string, status: string, message: string) {
