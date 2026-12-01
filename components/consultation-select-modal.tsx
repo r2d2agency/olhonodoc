@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, CarFront, ShieldCheck, X } from 'lucide-react';
 import type { CatalogProduct } from '@/lib/catalog';
 import FeaturesAccordion from '@/components/features-accordion';
+import CheckoutForm from '@/app/checkout/form';
 import { trackEvent } from '@/lib/tracking';
 
 type Props = {
@@ -13,12 +14,25 @@ type Props = {
   products: CatalogProduct[];
   aggregate?: Record<string, unknown> | null;
   onClose: () => void;
+  onComplete: () => void;
 };
 
-export default function ConsultationSelectModal({ open, plate, products, aggregate, onClose }: Props) {
+export default function ConsultationSelectModal({ open, plate, products, aggregate, onClose, onComplete }: Props) {
+  const [selectedProduct, setSelectedProduct] = useState<CatalogProduct | null>(null);
+
+  function closeModal() {
+    setSelectedProduct(null);
+    onClose();
+  }
+
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    if (!open) { setSelectedProduct(null); return; }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedProduct(null);
+        onClose();
+      }
+    };
     document.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -32,27 +46,29 @@ export default function ConsultationSelectModal({ open, plate, products, aggrega
 
   function select(product: CatalogProduct) {
     trackEvent('begin_checkout', { plate: normalized, product: product.slug });
-    window.location.href = `/checkout?produto=${encodeURIComponent(product.slug)}&placa=${encodeURIComponent(normalized)}`;
+    setSelectedProduct(product);
   }
 
   return createPortal(
-    <div className="auth-modal-backdrop consulta-modal-backdrop" role="dialog" aria-modal="true" aria-label="Selecionar consulta" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="auth-modal-backdrop consulta-modal-backdrop" role="dialog" aria-modal="true" aria-label={selectedProduct ? 'Finalizar consulta' : 'Selecionar consulta'} onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}>
       <div className="auth-modal consulta-modal">
-        <button type="button" className="auth-modal-close" onClick={onClose} aria-label="Fechar"><X size={18} /></button>
-        <span className="eyebrow">Escolha sua consulta</span>
-        <h2>Qual consulta vamos fazer?</h2>
-        <p>Selecione a consulta para a placa <strong>{normalized}</strong>{vehicleLabel ? ` · ${vehicleLabel}` : ''} e siga para o pagamento.</p>
+        <button type="button" className="auth-modal-close" onClick={closeModal} aria-label="Fechar"><X size={18} /></button>
+        <span className="eyebrow">{selectedProduct ? 'FINALIZE SUA CONSULTA' : 'ESCOLHA SUA CONSULTA'}</span>
+        <h2>{selectedProduct ? 'Confirme seus dados e pagamento' : 'Qual consulta vamos fazer?'}</h2>
+        <p>{selectedProduct ? <>Você escolheu <strong>{selectedProduct.name}</strong> para a placa <strong>{normalized}</strong>. Todo o checkout começa por aqui.</> : <>Selecione a consulta para a placa <strong>{normalized}</strong>{vehicleLabel ? ` · ${vehicleLabel}` : ''} e siga para o pagamento.</>}</p>
 
-        <div className="consulta-modal-vehicle">
+        {!selectedProduct && <div className="consulta-modal-vehicle">
           <span className="consulta-modal-vehicle-icon"><CarFront size={20} /></span>
           <div>
             <small>PLACA INFORMADA</small>
             <strong>{normalized}</strong>
           </div>
           {vehicleLabel && <span className="consulta-modal-vehicle-name">{vehicleLabel}</span>}
-        </div>
+        </div>}
 
-        {products.length > 0
+        {selectedProduct
+          ? <CheckoutForm key={selectedProduct.slug} product={selectedProduct} plate={normalized} embedded onBack={() => setSelectedProduct(null)} onComplete={onComplete} />
+          : products.length > 0
           ? <div className="consulta-modal-grid">
             {products.map((product) => (
             <article key={product.slug} className={`consulta-modal-card ${product.featured ? 'featured' : ''}`}>

@@ -1,8 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { FormEvent, useEffect, useState } from 'react';
-import { CarFront, CircleHelp, Clock3, CreditCard, LoaderCircle, LockKeyhole, MapPin, ShieldCheck, Tag, User } from 'lucide-react';
+import { ArrowLeft, CarFront, CheckCircle2, CircleHelp, Clock3, CreditCard, LoaderCircle, LockKeyhole, MapPin, ShieldCheck, Tag, User } from 'lucide-react';
 import type { CatalogProduct } from '@/lib/catalog';
 import { captureAttribution, trackEvent } from '@/lib/tracking';
 import { readJson } from '@/lib/client-response';
@@ -13,7 +12,9 @@ type Address = { postalCode: string; street: string; number: string; complement:
 const emptyAddress: Address = { postalCode: '', street: '', number: '', complement: '', neighborhood: '', city: '', state: '' };
 type Aggregate = Record<string, unknown>;
 
-export default function CheckoutForm({ product, plate }: { product: CatalogProduct; plate: string }) {
+type CheckoutFormProps = { product: CatalogProduct; plate: string; embedded?: boolean; onBack?: () => void; onComplete?: () => void };
+
+export default function CheckoutForm({ product, plate, embedded = false, onBack, onComplete }: CheckoutFormProps) {
   const [address, setAddress] = useState<Address>(emptyAddress);
   const [cpf, setCpf] = useState('');
   const [phone, setPhone] = useState('');
@@ -38,6 +39,7 @@ export default function CheckoutForm({ product, plate }: { product: CatalogProdu
   const [couponError, setCouponError] = useState('');
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [preferredMethod, setPreferredMethod] = useState<'card' | 'pix' | 'boleto' | null>(null);
+  const [paymentComplete, setPaymentComplete] = useState(false);
 
   const brl = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -136,7 +138,8 @@ export default function CheckoutForm({ product, plate }: { product: CatalogProdu
       const body = await readJson(response);
       if (!response.ok) throw new Error(body.error);
       if (body.data.provider === 'free') {
-        window.location.assign('/minha-conta?pedido=confirmado');
+        if (embedded) setPaymentComplete(true);
+        else window.location.assign('/minha-conta?pedido=confirmado');
         return;
       }
       if (body.data.provider === 'mercadopago') {
@@ -160,12 +163,36 @@ export default function CheckoutForm({ product, plate }: { product: CatalogProdu
   // O provedor é carregado apenas depois que o cliente escolhe o método no modal
   // (ou quando o pedido é gratuito, tratado em submit()).
 
-  if (order && preferredMethod) return <main className="checkout-page"><div className="checkout-shell"><section className="checkout-card"><span className="checkout-step-indicator"><span className="done">1</span><span className="active">2</span></span><span className="eyebrow">PAGAMENTO</span><h1>Escolha como pagar.</h1><p>Pedido <strong>{order.orderId.slice(-8).toUpperCase()}</strong> · {product.name} · placa <strong>{plate}</strong> · {brl(order.totalCents)}{order.couponCode ? ` (cupom ${order.couponCode})` : ''}.</p>{error && <p className="form-error">{error}</p>}{!paymentProvider && <p className="checkout-loading">{paymentLoading ? 'Carregando opções de pagamento…' : 'Verifique sua conexão e tente novamente.'} {!paymentLoading && <button className="button" onClick={() => setShowPaymentModal(true)}><CreditCard size={17}/> Escolher forma de pagamento</button>}</p>}{paymentProvider === 'mercadopago' && <PaymentMethodSelector orderId={order.orderId} publicKey={publicKey} amountCents={orderAmountCents} payerEmail={payerEmail} payerCpf={cpf} methods={paymentMethods} preferredMethod={preferredMethod} onSuccess={() => { window.location.assign('/minha-conta?pedido=confirmado'); }} onError={setError}/>}{paymentProvider === 'asaas' && checkoutUrl && <button className="button" onClick={() => window.location.assign(checkoutUrl)}><CreditCard size={17}/> Ir para pagamento</button>}</section></div></main>;
+  if (embedded && paymentComplete) return <section className="checkout-complete" role="status" aria-live="polite">
+    <span className="checkout-complete-icon"><CheckCircle2 size={36}/></span>
+    <span className="customer-eyebrow">PAGAMENTO CONFIRMADO</span>
+    <h2>Sua consulta está sendo preparada</h2>
+    <p>Não precisa aguardar nesta tela. Avisaremos você por e-mail assim que o relatório estiver disponível. Você também pode acompanhar o andamento em Minhas consultas.</p>
+    <button className="customer-primary-button" type="button" onClick={() => embedded ? onComplete?.() : window.location.assign('/minha-conta?pedido=confirmado')}>Ir para minhas consultas <ArrowLeft size={16}/></button>
+  </section>;
 
-  return <main className="checkout-page">
+  if (order && preferredMethod) return <>
+    <PaymentMethodModal open={showPaymentModal} amountLabel={brl(order.totalCents)} methods={paymentMethods} onChoose={choosePaymentMethod} onClose={() => setShowPaymentModal(false)} />
+    <section className={`checkout-page${embedded ? ' checkout-page-embedded' : ''}`}>
+      <div className="checkout-shell">
+        <section className="checkout-card">
+          {embedded && onBack && <button className="checkout-modal-back" type="button" onClick={onBack}><ArrowLeft size={15}/> Voltar às consultas</button>}
+          <span className="checkout-step-indicator"><span className="done">1</span><span className="active">2</span></span><span className="eyebrow">PAGAMENTO</span><h1>Escolha como pagar.</h1>
+          <p>Pedido <strong>{order.orderId.slice(-8).toUpperCase()}</strong> · {product.name} · placa <strong>{plate}</strong> · {brl(order.totalCents)}{order.couponCode ? ` (cupom ${order.couponCode})` : ''}.</p>
+          {error && <p className="form-error">{error}</p>}
+          {!paymentProvider && <p className="checkout-loading">{paymentLoading ? 'Carregando opções de pagamento…' : 'Verifique sua conexão e tente novamente.'} {!paymentLoading && <button className="button" onClick={() => setShowPaymentModal(true)}><CreditCard size={17}/> Escolher forma de pagamento</button>}</p>}
+          {paymentProvider === 'mercadopago' && <PaymentMethodSelector orderId={order.orderId} publicKey={publicKey} amountCents={orderAmountCents} payerEmail={payerEmail} payerCpf={cpf} methods={paymentMethods} preferredMethod={preferredMethod} onSuccess={() => { if (embedded) setPaymentComplete(true); else window.location.assign('/minha-conta?pedido=confirmado'); }} onError={setError}/>}
+          {paymentProvider === 'asaas' && checkoutUrl && <button className="button" onClick={() => window.location.assign(checkoutUrl)}><CreditCard size={17}/> Ir para pagamento</button>}
+        </section>
+      </div>
+    </section>
+  </>;
+
+  return <section className={`checkout-page${embedded ? ' checkout-page-embedded' : ''}`}>
     <PaymentMethodModal open={showPaymentModal} amountLabel={brl(coupon ? coupon.totalCents : product.priceCents)} methods={paymentMethods} onChoose={(method) => choosePaymentMethod(method)} onClose={() => setShowPaymentModal(false)} />
     <div className="checkout-shell">
     <section className="checkout-card">
+      {embedded && onBack && <button className="checkout-modal-back" type="button" onClick={onBack}><ArrowLeft size={15}/> Voltar às consultas</button>}
       <span className="checkout-step-indicator"><span className="active">1</span><span>2</span></span>
       <span className="eyebrow">SEUS DADOS</span>
       <h1>Preencha seus dados para pagar.</h1>
@@ -211,10 +238,10 @@ export default function CheckoutForm({ product, plate }: { product: CatalogProdu
         </div>
         <div className="checkout-section">
           <h3><CreditCard size={16}/> Pagamento</h3>
-          <p className="checkout-hint">Na próxima tela você escolhe cartão, Pix ou boleto. O pagamento é processado de forma transparente, sem redirecionamento externo.</p>
+          <p className="checkout-hint">Na próxima etapa você escolhe cartão, Pix ou boleto. A confirmação e o andamento do pedido ficam disponíveis na sua conta.</p>
         </div>
         {error && <p className="form-error">{error}</p>}
-        <button className="button" disabled={loading}>{loading ? <LoaderCircle className="spin" size={17}/> : <LockKeyhole size={17}/>} {loading ? 'Preparando…' : coupon && coupon.totalCents === 0 ? 'Confirmar pedido' : 'Confirmar e ir para pagamento'}</button>
+        <button className="button" disabled={loading}>{loading ? <LoaderCircle className="spin" size={17}/> : <LockKeyhole size={17}/>} {loading ? 'Preparando…' : coupon && coupon.totalCents === 0 ? 'Confirmar pedido' : embedded ? 'Continuar para pagamento' : 'Confirmar e ir para pagamento'}</button>
       </form>
     </section>
 
@@ -235,5 +262,5 @@ export default function CheckoutForm({ product, plate }: { product: CatalogProdu
       <div className="checkout-price-row"><span>Total</span><strong className="checkout-price">{coupon ? brl(coupon.totalCents) : brl(product.priceCents)}</strong></div>
       <div className="checkout-secure"><ShieldCheck size={14}/> Pagamento processado pelo provedor configurado</div>
     </aside>
-  </div></main>;
+  </div></section>;
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CreditCard, Clock3, LoaderCircle, QrCode, Receipt, RefreshCw } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronDown, Clock3, CreditCard, LoaderCircle, QrCode, Receipt, RefreshCw } from 'lucide-react';
 import { readJson } from '@/lib/client-response';
 
 type Payment = {
@@ -33,6 +33,7 @@ export default function PaymentsTab() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [expandedPaymentId, setExpandedPaymentId] = useState('');
 
   async function load() {
     setLoading(true); setError('');
@@ -45,29 +46,46 @@ export default function PaymentsTab() {
     finally { setLoading(false); }
   }
   useEffect(() => { void load(); }, []);
+  const approvedCount = payments.filter(payment => ['APPROVED', 'AUTHORIZED'].includes(payment.status)).length;
+  const pendingCount = payments.filter(payment => ['PENDING', 'IN_PROCESS'].includes(payment.status)).length;
 
   return <section className="customer-tab-content">
-    <span className="customer-eyebrow">FINANCEIRO</span>
-    <h1>Histórico de pagamentos</h1>
-    <p>Acompanhe todas as tentativas de pagamento da sua conta, com status, pedido e data.</p>
-    <div style={{ margin: '16px 0' }}><button className="customer-secondary-button" onClick={() => void load()} disabled={loading}>{loading ? <LoaderCircle size={15} className="spin" /> : <RefreshCw size={15} />} Atualizar</button></div>
+    <div className="customer-payment-heading">
+      <div><span className="customer-eyebrow">FINANCEIRO</span><h1>Histórico de pagamentos</h1><p>Acompanhe pagamentos, valores e atualizações dos seus pedidos.</p></div>
+      <button className="customer-secondary-button" onClick={() => void load()} disabled={loading}>{loading ? <LoaderCircle size={15} className="spin" /> : <RefreshCw size={15} />} Atualizar</button>
+    </div>
     {error && <p className="customer-inline-error">{error}</p>}
     {loading ? <div className="customer-empty-card"><Clock3 size={22} /> Carregando histórico…</div>
-      : payments.length === 0 ? <div className="customer-empty-card"><CreditCard size={24} /><div><h3>Nenhum pagamento ainda</h3><p>Quando você fizer uma consulta, as tentativas de pagamento aparecerão aqui.</p></div></div>
-      : <div className="customer-query-list">
-        {payments.map(p => <article className="customer-query-card" key={p.id}>
-          <div className="customer-query-card-head">
-            <div>
-              <span className="customer-eyebrow">{methodIcon(p.method)} {methodLabel[p.method || ''] || 'Pagamento'} · {p.provider}</span>
-              <h3>{p.order.product.name} — {p.order.plate}</h3>
-              <small>Pedido {p.order.id.slice(-8).toUpperCase()} · {(p.amountCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}{p.installments && p.installments > 1 ? ` · ${p.installments}x` : ''}</small>
-            </div>
-            <span className={`customer-query-status ${p.status === 'APPROVED' ? 'completed' : p.status.toLowerCase()}`}>{statusLabel[p.status] || p.status}</span>
-          </div>
-          <p>Criado em {new Date(p.createdAt).toLocaleString('pt-BR')} · atualizado em {new Date(p.updatedAt).toLocaleString('pt-BR')}. Tentativas: {p.attempts}.</p>
-          {p.externalId && <p><small>ID da transação: {p.externalId}</small></p>}
-          {p.events.length > 0 && <div className="customer-query-result"><strong>Eventos do provedor</strong>{p.events.map(ev => <span key={ev.externalEventId}>{eventTypeText(ev.eventType)} — {eventStatusText(ev.status)} · {new Date(ev.createdAt).toLocaleString('pt-BR')}</span>)}</div>}
-        </article>)}
-      </div>}
+      : payments.length === 0 ? <div className="customer-payment-empty"><span><CreditCard size={23}/></span><h3>Nenhum pagamento registrado</h3><p>Quando você iniciar uma consulta, as tentativas de pagamento aparecerão aqui.</p></div>
+      : <>
+        <div className="customer-payment-summary">
+          <div><span className="customer-payment-summary-icon is-total"><CreditCard size={17}/></span><span><small>Tentativas registradas</small><strong>{payments.length}</strong></span></div>
+          <div><span className="customer-payment-summary-icon is-approved"><CheckCircle2 size={17}/></span><span><small>Pagamentos aprovados</small><strong>{approvedCount}</strong></span></div>
+          <div><span className="customer-payment-summary-icon is-pending"><Clock3 size={17}/></span><span><small>Em andamento</small><strong>{pendingCount}</strong></span></div>
+        </div>
+        <div className="customer-payment-list">
+          {payments.map(p => {
+            const expanded = expandedPaymentId === p.id;
+            const tone = ['APPROVED', 'AUTHORIZED'].includes(p.status) ? 'approved' : ['PENDING', 'IN_PROCESS'].includes(p.status) ? 'pending' : ['REJECTED', 'CANCELLED', 'EXPIRED', 'CHARGEBACK'].includes(p.status) ? 'failed' : 'neutral';
+            return <article className="customer-payment-card" key={p.id}>
+              <div className="customer-payment-card-main">
+                <span className={`customer-payment-method-icon is-${tone}`}>{methodIcon(p.method)}</span>
+                <div className="customer-payment-description">
+                  <span className="customer-payment-method">{methodLabel[p.method || ''] || 'Pagamento'} <i>·</i> {p.provider}</span>
+                  <h2>{p.order.product.name} <span>— {p.order.plate}</span></h2>
+                  <small>Pedido {p.order.id.slice(-8).toUpperCase()} <i>·</i> {new Date(p.createdAt).toLocaleString('pt-BR')}</small>
+                </div>
+                <div className="customer-payment-value"><strong>{(p.amountCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong>{p.installments && p.installments > 1 && <small>{p.installments} parcelas</small>}</div>
+                <span className={`customer-payment-status is-${tone}`}>{statusLabel[p.status] || p.status}</span>
+                <button className="customer-payment-details-toggle" type="button" aria-expanded={expanded} onClick={() => setExpandedPaymentId(expanded ? '' : p.id)}>{expanded ? 'Ocultar' : 'Detalhes'} <ChevronDown size={15} className={expanded ? 'is-expanded' : ''}/></button>
+              </div>
+              {expanded && <div className="customer-payment-details">
+                <div><span><small>Atualizado em</small><strong>{new Date(p.updatedAt).toLocaleString('pt-BR')}</strong></span><span><small>Tentativas</small><strong>{p.attempts}</strong></span>{p.externalId && <span><small>ID da transação</small><strong>{p.externalId}</strong></span>}</div>
+                {p.events.length > 0 && <section className="customer-payment-events"><h3><AlertCircle size={15}/> Atividades do provedor</h3>{p.events.map(ev => <p key={ev.externalEventId}><span>{eventTypeText(ev.eventType)} — {eventStatusText(ev.status)}</span><time>{new Date(ev.createdAt).toLocaleString('pt-BR')}</time></p>)}</section>}
+              </div>}
+            </article>;
+          })}
+        </div>
+      </>}
   </section>;
 }

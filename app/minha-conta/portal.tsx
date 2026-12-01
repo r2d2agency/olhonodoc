@@ -19,6 +19,7 @@ export type AccountQuery = { id: string; plate: string; status: string; createdA
 
 export default function CustomerPortal({ name, email, products, initialPlate, source }: { name: string; email: string; products: CatalogProduct[]; initialPlate: string; source: string }) {
   const [tab, setTab] = useState<Tab>('inicio'); const [queries, setQueries] = useState<AccountQuery[]>([]); const [queriesLoading, setQueriesLoading] = useState(true); const [profile, setProfile] = useState<Profile>(emptyProfile); const [profileMessage, setProfileMessage] = useState(''); const [profileError, setProfileError] = useState(''); const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '' }); const [passwordMessage, setPasswordMessage] = useState(''); const [passwordError, setPasswordError] = useState('');
+  const [paymentConfirmationNotice, setPaymentConfirmationNotice] = useState(false);
   const [plate, setPlate] = useState(initialPlate.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 7));
   const [plateError, setPlateError] = useState('');
   const [plateSearchComplete, setPlateSearchComplete] = useState(false);
@@ -40,10 +41,18 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
   async function changePassword(event: React.FormEvent) { event.preventDefault(); setPasswordError(''); setPasswordMessage(''); const response = await fetch('/api/account/change-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(passwords) }); const body = await readJson(response); if (!response.ok) setPasswordError(body.error || 'Não foi possível alterar a senha.'); else { setPasswordMessage(body.data.message); setPasswords({ currentPassword: '', newPassword: '' }); } }
   async function logout() { await fetch('/api/auth/logout', { method: 'POST' }); window.location.href = '/login'; }
   async function reloadQueries() { setQueriesLoading(true); try { const response = await fetch('/api/account/queries'); const body = await readJson(response); setQueries(body.data || []); } catch { setQueries([]); } finally { setQueriesLoading(false); } }
+  function showPaymentConfirmation() {
+    setConsultationModalOpen(false);
+    setTab('consultas');
+    setPaymentConfirmationNotice(true);
+    void reloadQueries();
+  }
   // Volta do checkout com pedido confirmado: recarrega e abre "Minhas consultas" para o cliente ver o status.
   useEffect(() => {
     if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('pedido') === 'confirmado') {
       setTab('consultas');
+      setPaymentConfirmationNotice(true);
+      void reloadQueries();
       window.history.replaceState(null, '', '/minha-conta');
     }
   }, []);
@@ -142,7 +151,7 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
 
         {tab === 'veiculos' && <VehiclesTab queries={queries} onNewQuery={() => setTab('inicio')} />}
 
-        {tab === 'perfil' && <section className="customer-tab-content"><span className="customer-eyebrow">MINHA CONTA</span><h1>Meu cadastro</h1><p>Atualize seus dados para agilizar suas próximas compras.</p><div className="customer-account-grid"><form className="customer-account-card" onSubmit={saveProfile}><h2>Dados pessoais</h2><label>Nome<input required value={profile.name} onChange={e => setProfile({ ...profile, name: e.target.value })}/></label><label>E-mail<input value={profile.email} disabled/></label><label>WhatsApp<input required value={profile.phone} onChange={e => setProfile({ ...profile, phone: e.target.value })}/></label><label>CPF<input value={profile.cpf} disabled/></label><h2>Endereço</h2><div className="customer-account-fields">{[['postalCode','CEP'],['street','Rua'],['number','Número'],['complement','Complemento'],['neighborhood','Bairro'],['city','Cidade'],['state','UF']].map(([key,label]) => <label key={key}>{label}<input value={profile[key as keyof Profile]} onChange={e => setProfile({ ...profile, [key]: e.target.value })}/></label>)}</div>{profileError && <p className="customer-inline-error">{profileError}</p>}{profileMessage && <p className="customer-success-message">{profileMessage}</p>}<button className="customer-primary-button">Salvar dados</button></form><div className="customer-account-card"><form onSubmit={changePassword}><h2>Segurança</h2><label>Senha atual<input required type="password" value={passwords.currentPassword} onChange={e => setPasswords({ ...passwords, currentPassword: e.target.value })}/></label><label>Nova senha<input required minLength={8} type="password" value={passwords.newPassword} onChange={e => setPasswords({ ...passwords, newPassword: e.target.value })}/></label>{passwordError && <p className="customer-inline-error">{passwordError}</p>}{passwordMessage && <p className="customer-success-message">{passwordMessage}</p>}<button className="customer-primary-button">Alterar senha</button></form></div></div></section>}{tab === 'consultas' && <QueriesTab queries={queries} loading={queriesLoading} onReload={reloadQueries} onNewQuery={() => setTab('inicio')} />}{tab === 'pagamentos' && <PaymentsTab />}
+        {tab === 'perfil' && <section className="customer-tab-content"><span className="customer-eyebrow">MINHA CONTA</span><h1>Meu cadastro</h1><p>Atualize seus dados para agilizar suas próximas compras.</p><div className="customer-account-grid"><form className="customer-account-card" onSubmit={saveProfile}><h2>Dados pessoais</h2><label>Nome<input required value={profile.name} onChange={e => setProfile({ ...profile, name: e.target.value })}/></label><label>E-mail<input value={profile.email} disabled/></label><label>WhatsApp<input required value={profile.phone} onChange={e => setProfile({ ...profile, phone: e.target.value })}/></label><label>CPF<input value={profile.cpf} disabled/></label><h2>Endereço</h2><div className="customer-account-fields">{[['postalCode','CEP'],['street','Rua'],['number','Número'],['complement','Complemento'],['neighborhood','Bairro'],['city','Cidade'],['state','UF']].map(([key,label]) => <label key={key}>{label}<input value={profile[key as keyof Profile]} onChange={e => setProfile({ ...profile, [key]: e.target.value })}/></label>)}</div>{profileError && <p className="customer-inline-error">{profileError}</p>}{profileMessage && <p className="customer-success-message">{profileMessage}</p>}<button className="customer-primary-button">Salvar dados</button></form><div className="customer-account-card"><form onSubmit={changePassword}><h2>Segurança</h2><label>Senha atual<input required type="password" value={passwords.currentPassword} onChange={e => setPasswords({ ...passwords, currentPassword: e.target.value })}/></label><label>Nova senha<input required minLength={8} type="password" value={passwords.newPassword} onChange={e => setPasswords({ ...passwords, newPassword: e.target.value })}/></label>{passwordError && <p className="customer-inline-error">{passwordError}</p>}{passwordMessage && <p className="customer-success-message">{passwordMessage}</p>}<button className="customer-primary-button">Alterar senha</button></form></div></div></section>}{tab === 'consultas' && <>{paymentConfirmationNotice && <div className="customer-payment-confirmation"><Check size={18}/><div><strong>Pagamento confirmado. Sua consulta está sendo preparada.</strong><p>Não é necessário aguardar nesta tela. Avisaremos você por e-mail quando o relatório estiver disponível.</p></div><button type="button" aria-label="Fechar aviso" onClick={() => setPaymentConfirmationNotice(false)}>×</button></div>}<QueriesTab queries={queries} loading={queriesLoading} onReload={reloadQueries} onNewQuery={() => setTab('inicio')} /></>}{tab === 'pagamentos' && <PaymentsTab />}
       </section>
     </div>
     <footer className="customer-footer"><div><img src="/logo-olho-no-doc.png" alt="Olho no Doc"/><span>Informação para você decidir melhor antes de comprar um veículo.</span></div><small>Olho no Doc Tecnologia e Informações Veiculares Ltda · CNPJ 69.283.015/0001-00</small></footer>
@@ -153,6 +162,7 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
       products={products}
       aggregate={aggregate}
       onClose={() => setConsultationModalOpen(false)}
+      onComplete={showPaymentConfirmation}
     />
   </main>;
 }

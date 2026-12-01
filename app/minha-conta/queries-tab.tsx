@@ -112,6 +112,7 @@ export default function QueriesTab({ queries, loading, onReload, onNewQuery }: {
             const failed = item.query?.companyStatus === 'FAILED' || ['NOT_FOUND', 'AUTH_ERROR', 'INVALID_INPUT', 'NO_CREDITS', 'FORBIDDEN', 'EXPIRED'].includes(item.query?.companyStatus || '');
             const ready = completed;
             const statusClass = pending ? 'pending' : failed ? 'failed' : ready ? 'completed' : item.query?.companyStatus === 'CANCELLED' || item.status === 'CANCELLED' ? 'cancelled' : 'processing';
+            const processing = !pending && !failed && !completed && item.status !== 'CANCELLED' && item.query?.companyStatus !== 'CANCELLED';
             const refreshing = refreshingId === item.id;
             const expanded = detailsId === item.id;
             const queryCode = item.query?.codigoConsulta || item.id;
@@ -126,6 +127,7 @@ export default function QueriesTab({ queries, loading, onReload, onNewQuery }: {
                     {expanded ? 'Ocultar detalhes' : 'Ver detalhes'} <ChevronDown size={15} className={expanded ? 'is-expanded' : ''} />
                   </button>
                 </div>
+                {processing && <div className="customer-query-processing-notice"><Clock3 size={18}/><div><strong>Sua consulta está sendo preparada</strong><span>Aguarde: não precisa ficar nesta página. Avisaremos você por e-mail assim que o relatório estiver disponível.</span></div></div>}
                 {expanded && <div className="customer-query-details">
                 <p>{statusHint(item)}</p>
                 <div className="customer-query-meta"><span><small>Consulta</small><strong>{item.product.name}</strong></span><span><small>Código da consulta</small><strong>{queryCode}</strong></span></div>
