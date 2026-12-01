@@ -138,7 +138,7 @@ export default async function Home() {
             </div>
             <div className="steps-grid">
               {steps.map((step) => (
-                <article className="step" key={step.n}>
+                <article className="step" key={step.n} data-step={Number(step.n)}>
                   <span className="step-number">{step.n}</span>
                   <h3>{step.title}</h3>
                   <p>{step.text}</p>
