@@ -411,6 +411,34 @@ body{padding-bottom:65px}
 .auth-modal .auth-change{width:100%;margin-top:14px;text-align:center}
 @media(max-width:560px){.auth-modal{padding:22px}}
 
+/* Modal de seleção de consulta (pós-login na home) */
+.consulta-modal-backdrop{padding:24px}
+.consulta-modal{width:min(100%,1040px);padding:32px}
+.consulta-modal>p strong{color:#17394c}
+.consulta-modal-vehicle{display:flex;align-items:center;gap:12px;margin:0 0 20px;padding:14px 16px;border:1px solid #dce9ee;border-radius:10px;background:#f5fafc}
+.consulta-modal-vehicle-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:#e7f3fa;color:#0b6e9c;flex:none}
+.consulta-modal-vehicle small{display:block;color:#607682;font-size:.62rem;font-weight:800;letter-spacing:.08em}
+.consulta-modal-vehicle strong{display:block;color:#17394c;font-size:1rem;letter-spacing:.06em}
+.consulta-modal-vehicle-name{margin-left:auto;color:#52707c;font-size:.78rem;font-weight:600;text-align:right}
+.consulta-modal-loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:28px;color:#52707c;font-size:.86rem}
+.consulta-modal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.consulta-modal-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:18px;border:1px solid #dce7ed;border-radius:12px;background:#fff}
+.consulta-modal-card.featured{border-color:#0b6e9c;box-shadow:0 8px 24px rgba(11,110,156,.1)}
+.consulta-modal-featured{display:inline-flex;align-items:center;gap:5px;width:fit-content;margin-bottom:8px;padding:4px 8px;border-radius:999px;background:#edf6fb;color:#0b6e9c;font-size:.62rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.consulta-modal-card h3{margin:0 0 6px;color:#0b3552;font-size:1rem;line-height:1.3}
+.consulta-modal-card>p{margin:0 0 12px;color:#607682;font-size:.78rem;line-height:1.5}
+.consulta-modal-card ul{display:grid;gap:6px;padding:12px 0 0;margin:0;border-top:1px solid #edf1f3;list-style:none}
+.consulta-modal-card li{display:flex;align-items:flex-start;gap:6px;color:#526671;font-size:.68rem;line-height:1.4}
+.consulta-modal-card li svg{flex:none;color:#16a875;margin-top:1px}
+.consulta-modal-card .features-accordion-toggle{width:100%;justify-content:center;margin-top:8px}
+.consulta-modal-card-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:auto;padding-top:14px}
+.consulta-modal-price{display:grid;gap:2px}
+.consulta-modal-price s{color:#8a9aa3;font-size:.72rem}
+.consulta-modal-price strong{color:#102c3e;font-size:1.2rem;line-height:1}
+.consulta-modal-card-bottom .button{width:auto;min-height:42px;margin-top:0;padding:0 16px;font-size:.78rem;white-space:nowrap}
+@media(max-width:980px){.consulta-modal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.consulta-modal{padding:22px}.consulta-modal-grid{grid-template-columns:1fr}.consulta-modal-vehicle{flex-wrap:wrap}.consulta-modal-vehicle-name{margin-left:0;width:100%;text-align:left}.consulta-modal-card-bottom{flex-direction:column;align-items:stretch}.consulta-modal-card-bottom .button{width:100%}}
+
 .auth-password-wrap{position:relative;display:block}
 .auth-password-wrap input{width:100%;padding-right:44px}
 .auth-password-wrap button{position:absolute;top:50%;right:8px;transform:translateY(-50%);display:grid;place-items:center;width:30px;height:30px;border:0;background:transparent;color:#607682;cursor:pointer}
