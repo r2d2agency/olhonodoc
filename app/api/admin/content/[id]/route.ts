@@ -42,8 +42,33 @@ export async function PATCH(request: Request, { params }: { params: { id: string
         data.sortOrder = body.sortOrder as number;
       }
       if (isStatus(body.status)) data.status = body.status;
-      const item = await prisma.faqEntry.update({ where: { id: params.id }, data });
-      return NextResponse.json({ data: item });
+      if (data.sortOrder === undefined) {
+        const item = await prisma.faqEntry.update({ where: { id: params.id }, data });
+        return NextResponse.json({ data: item });
+      }
+
+      const result = await prisma.$transaction(async tx => {
+        const ordered = await tx.faqEntry.findMany({ orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }] });
+        const currentIndex = ordered.findIndex(entry => entry.id === params.id);
+        if (currentIndex < 0) return { error: 'not-found' as const };
+        if (data.sortOrder === undefined || data.sortOrder >= ordered.length) return { error: 'invalid-position' as const };
+
+        const [selected] = ordered.splice(currentIndex, 1);
+        ordered.splice(data.sortOrder, 0, selected);
+        for (const [sortOrder, entry] of ordered.entries()) {
+          await tx.faqEntry.update({
+            where: { id: entry.id },
+            data: entry.id === params.id ? { ...data, sortOrder } : { sortOrder },
+          });
+        }
+        return { item: await tx.faqEntry.findUnique({ where: { id: params.id } }) };
+      });
+      if ('error' in result) {
+        return result.error === 'not-found'
+          ? NextResponse.json({ error: 'Conteúdo não encontrado.' }, { status: 404 })
+          : NextResponse.json({ error: 'Posição inválida.' }, { status: 400 });
+      }
+      return NextResponse.json({ data: result.item });
     }
 
     const data: { title?: string; slug?: string; content?: string; excerpt?: string; seoTitle?: string; seoDescription?: string; status?: ContentStatus; publishedAt?: Date | null } = {};

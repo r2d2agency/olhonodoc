@@ -28,6 +28,7 @@ export const BIN_HTML_TEMPLATE = `
   .selos{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
   .selo-alerta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:118px;min-height:112px;border:1px solid #991b1b;border-radius:12px;background:linear-gradient(145deg,#dc2626,#b91c1c);color:#fff;text-align:center;font-weight:800;font-size:9.5px;line-height:1.35;text-transform:uppercase;padding:10px;box-shadow:0 5px 14px rgba(127,29,29,.16)}
   .selo-alerta svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .selo-alerta img{width:28px;height:28px;object-fit:contain;flex:none;background:#fff;border-radius:50%;padding:3px;box-sizing:border-box}
   .secao{border:1px solid var(--borda);border-radius:10px;overflow:hidden;margin-bottom:10px;break-inside:auto}
   .secao>.titulo{background:var(--azul);color:#fff;font-weight:700;font-size:12.5px;text-transform:none;padding:12px 16px;display:flex;align-items:center;gap:10px}
   .secao>.titulo svg{width:16px;height:16px;fill:#fff;flex:none}
@@ -65,6 +66,7 @@ export const BIN_HTML_TEMPLATE = `
 <script>
 (function(){
   function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function reportIcon(d,key,fallback){var src=d.reportIcons&&d.reportIcons[key];return src?'<img class="report-icon" src="'+esc(src)+'" alt="">':fallback}
   function campo(p){return '<div class="campo"><span class="l">'+esc(p[0])+':</span><span class="v'+(p[2]?' positivo':'')+'">'+esc(p[1]||'-')+'</span></div>'}
   function secao(titulo,corpo,icone){return '<section class="secao"><div class="titulo">'+(icone||'')+esc(titulo)+'</div><div class="corpo">'+corpo+'</div></section>'}
   var I={carro:'<svg viewBox="0 0 24 24"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11v7a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7zm2.2-1h9.6l-1-3H8.2l-1 3z"/></svg>',roubo:'<svg viewBox="0 0 24 24"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11v7a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7zm2.2-1h9.6l-1-3H8.2l-1 3zM4 3l3 2M20 3l-3 2" stroke="currentColor" stroke-width="1.5" fill="none"/><circle cx="12" cy="11" r="2" fill="currentColor"/></svg>',info:'<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 3h2v2h-2V5zm0 4h2v8h-2V9z"/></svg>',alerta:'<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>'};
@@ -76,7 +78,7 @@ export const BIN_HTML_TEMPLATE = `
     h.push('<header class="cabecalho">'+(d.logoUrl?'<div class="logo"><img src="'+esc(d.logoUrl)+'" alt="Olho no Doc"></div>':'')+
       '<div class="info"><div><b>CONSULTA Nº:</b> '+esc(d.numero||'-')+'</div><div><b>CONFIDENCIAL PARA:</b> '+esc(d.cliente||'-')+'</div><div><b>REALIZADA EM:</b> '+esc(d.realizadaEm||'-')+'</div></div>'+
       '<div class="placa-mercosul"><div class="topo"><span>MERCOSUL</span><span>BRASIL</span><span class="bandeira"></span></div><div class="num">'+esc(d.placa||'-')+'</div></div></header>');
-    if(d.selos&&d.selos.length) h.push('<div class="selos">'+d.selos.map(function(s){return '<div class="selo-alerta">'+(s.icone==='carro'?I.escudo:I.cadeado)+'<span>'+esc(s.texto).replace(/\\n/g,'<br>')+'</span></div>'}).join('')+'</div>');
+    if(d.selos&&d.selos.length) h.push('<div class="selos">'+d.selos.map(function(s){return '<div class="selo-alerta">'+reportIcon(d,s.icone==='carro'?'vehicleRisk':'judicial',s.icone==='carro'?I.escudo:I.cadeado)+'<span>'+esc(s.texto).replace(/\\n/g,'<br>')+'</span></div>'}).join('')+'</div>');
     h.push(secao('Informações do veículo - Base Nacional','<div class="campos">'+d.campos.map(campo).join('')+'</div>',I.carro));
     h.push(secao('RESTRIÇÕES E OUTRAS INFORMAÇÕES','<div class="texto-formatado">'+esc(d.restricoes||'NADA CONSTA')+'</div>',I.info));
     h.push(secao('Queixa e histórico de roubo e furto','<div class="queixa-box"><div class="queixa-linha">'+I.alerta+'<span>'+(d.queixaAtiva?'Existe ocorrência de roubo e furto':'Não existe queixa de roubo e furto ativa')+'</span></div><div class="queixa-linha">'+I.alerta+'<span>'+(d.historicoRfAtivo?'Existe histórico de roubo e furto':'Não existe histórico de roubo e furto')+'</span></div></div>',I.info));

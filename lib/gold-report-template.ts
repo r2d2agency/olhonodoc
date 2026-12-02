@@ -46,6 +46,7 @@ export const MODEL_HTML_TEMPLATE = `
   .alertas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
   .alerta{border:1px solid var(--vermelho-borda);background:var(--vermelho-bg);border-radius:8px;min-height:58px;display:flex;align-items:center;justify-content:flex-start;text-align:left;padding:10px;color:var(--vermelho-escuro);font-weight:800;font-size:10.5px;line-height:1.4;text-transform:uppercase;gap:8px}
   .alerta svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .report-icon{width:18px;height:18px;object-fit:contain;flex:none}
   .alerta span{overflow-wrap:anywhere}
   .alerta.atencao{background:#fffbeb;border:1px solid #fcd34d;color:#92400e}
   .alerta.csv-selo{width:118px;min-width:118px;max-width:118px;min-height:118px;flex:0 0 118px;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:10px;font-size:9px;line-height:1.3}
@@ -304,14 +305,24 @@ export const MODEL_HTML_TEMPLATE = `
     print: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6h1a3 3 0 0 1 3 3v5h-4v4H6v-4H2v-5a3 3 0 0 1 3-3h1zm2-4v4h8V5H8zm8 14v-4H8v4h8zm4-4v-2a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v2h2v-2h12v2h2z"/></svg>'
   };
   var ICONES_ALERTA = { sinistro: I.siren, acidente: I.siren, leilao: I.gavel, info: I.fileSearch, roubo: I.shieldCheck, judicial: I.lock, recall: I.wrench };
-  function iconeSelo(texto) {
+  var reportIcons = {};
+  function reportIcon(key, fallback) {
+    var src = reportIcons && reportIcons[key];
+    return src ? '<img class="report-icon" src="' + esc(src) + '" alt="">' : fallback;
+  }
+  function reportIconKey(texto) {
     var t = String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    if (/leilao/.test(t)) return I.gavel;
-    if (/roubo|furto/.test(t)) return I.shieldCheck;
-    if (/judicial|gravame|restric/.test(t)) return I.lock;
-    if (/sinistro|acidente|avaria/.test(t)) return I.siren;
-    if (/recall/.test(t)) return I.wrench;
-    return I.fileSearch;
+    if (/leilao/.test(t)) return "auction";
+    if (/roubo|furto/.test(t)) return "vehicleRisk";
+    if (/judicial|gravame|restric|renajud/.test(t)) return "judicial";
+    if (/sinistro|acidente|avaria|colis/.test(t)) return "collision";
+    if (/comercializ|remarketing|venda direta|seguradora|banco/.test(t)) return "commercial";
+    if (/recall/.test(t)) return "warning";
+    return "siren";
+  }
+  function iconeSelo(texto, atencao) {
+    var key = reportIconKey(texto);
+    return reportIcon(atencao && key === "siren" ? "warning" : key, I.fileSearch);
   }
 
   function esc(v) { return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
@@ -362,7 +373,7 @@ export const MODEL_HTML_TEMPLATE = `
 
   function stBox(s) {
     var ok = !s || s.status === "ok";
-    var ic = ok ? I.ok : I.erro;
+    var ic = ok ? I.ok : reportIcon(reportIconKey((s.titulo || "") + " " + (s.descricao || s.resposta || "")), I.erro);
     var titulo = ok ? "Nada consta" : esc(s.titulo || "Alerta");
     var descricao = String(s && (s.descricao || s.resposta) || "").trim();
     var desc = descricao ? '<span>' + esc(descricao) + '</span>' : '';
@@ -380,7 +391,8 @@ export const MODEL_HTML_TEMPLATE = `
       detalhe = texto;
     }
     if (detalhe.toLowerCase() === String(titulo).toLowerCase()) detalhe = "";
-    var box = '<div class="st-box ' + (alerta ? "st-alerta" : "st-ok") + '">' + (alerta ? I.erro : I.ok) +
+    var iconKey = reportIconKey(rotulo + " " + texto);
+    var box = '<div class="st-box ' + (alerta ? "st-alerta" : "st-ok") + '">' + (alerta ? reportIcon(iconKey, I.erro) : I.ok) +
       '<div><b>' + esc(titulo) + '</b>' + (detalhe ? '<span>' + esc(detalhe) + '</span>' : '') + '</div></div>';
     return '<div class="st-item' + (full ? " full" : "") + '"><div class="l">' + esc(rotulo) + '</div>' + box + '</div>';
   }
@@ -391,7 +403,10 @@ export const MODEL_HTML_TEMPLATE = `
     var titulo = positivo ? (generico || texto.length > 64 ? "Consta apontamento" : texto || "Consta registro") : "Nada consta";
     var detalhe = texto && texto.toLowerCase() !== titulo.toLowerCase() ? texto : "";
     var status = positivo ? (atencao ? "st-atencao" : "st-alerta") : "st-ok";
-    var icone = positivo ? (atencao ? I.triangulo : I.erro) : I.ok;
+    var iconKey = reportIconKey(rotulo + " " + texto);
+    var icone = positivo
+      ? reportIcon(atencao && iconKey === "siren" ? "warning" : iconKey, atencao ? I.triangulo : I.erro)
+      : I.ok;
     return '<div><div class="l" style="font-weight:700;margin-bottom:6px">' + esc(rotulo) + '</div>' +
       '<div class="status-card ' + status + '">' +
       icone + '<div class="status-card-content"><b>' + esc(titulo) + '</b>' +
@@ -401,7 +416,7 @@ export const MODEL_HTML_TEMPLATE = `
   function faixaStatus(s) {
     if (!s) return "";
     var ok = s.status !== "alerta";
-    var ic = ok ? I.ok : I.triangulo;
+    var ic = ok ? I.ok : reportIcon(reportIconKey((s.titulo || "") + " " + (s.descricao || "")), I.triangulo);
     var titulo = s.titulo || (ok ? "Nada consta" : "Alerta identificado");
     return '<section class="secao status ' + (ok ? "" : "alerta-st") + '"><div class="titulo">' + ic + '<span>' + esc(s.tituloDaFaixa || s.texto || s.titulo || "Status") + '</span></div>' +
       '<div class="corpo">' + stBox({ status: ok ? "ok" : "alerta", titulo: titulo, descricao: s.descricao || " " }) + '</div></section>';
@@ -547,6 +562,7 @@ export const MODEL_HTML_TEMPLATE = `
   }
 
   function render(d) {
+    reportIcons = d.reportIcons || {};
     var h = [];
     var c = d.consulta || {};
 
@@ -576,15 +592,16 @@ export const MODEL_HTML_TEMPLATE = `
       var selosHtml = (d.spec.selos || []).map(function (texto) {
         var amarelo = typeof texto === 'string' && texto.indexOf('@AMARELO@') === 0;
         var label = amarelo ? texto.slice(9) : texto;
-        return '<div class="alerta' + (amarelo ? ' atencao' : '') + '">' + iconeSelo(label) + '<span>' + esc(label) + '</span></div>';
+        return '<div class="alerta' + (amarelo ? ' atencao' : '') + '">' + iconeSelo(label, amarelo) + '<span>' + esc(label) + '</span></div>';
       }).join('');
-      if (d.spec.acidenteAvaria) selosHtml += '<div class="alerta">' + I.siren + '<span>ALERTA DE ACIDENTE / AVARIA</span></div>';
-      if (d.spec.csv) selosHtml += '<div class="alerta atencao csv-selo">' + I.fileSearch + '<span>CONSTA CERTIFICADO DE SEGURANÇA VEICULAR</span></div>';
+      if (d.spec.acidenteAvaria) selosHtml += '<div class="alerta">' + reportIcon("collision", I.siren) + '<span>ALERTA DE ACIDENTE / AVARIA</span></div>';
+      if (d.spec.csv) selosHtml += '<div class="alerta atencao csv-selo">' + reportIcon("commercial", I.fileSearch) + '<span>CONSTA CERTIFICADO DE SEGURANÇA VEICULAR</span></div>';
       h.push('<div class="alertas">' + selosHtml + '</div>');
     } else if (!d.spec && !vazio(d.alertas)) {
       h.push('<div class="alertas">' + d.alertas.map(function (a) {
         var cls = a.tipo === "atencao" ? " atencao" : a.tipo === "ok" ? " ok" : "";
-        return '<div class="alerta' + cls + '">' + (ICONES_ALERTA[a.icone] || ICONES_ALERTA.info) + '<span>' + esc(a.texto) + '</span></div>';
+        var iconKey = ({ sinistro: "collision", acidente: "collision", leilao: "auction", info: "commercial", roubo: "vehicleRisk", judicial: "judicial", recall: "warning" })[a.icone] || "siren";
+        return '<div class="alerta' + cls + '">' + reportIcon(iconKey, ICONES_ALERTA[a.icone] || ICONES_ALERTA.info) + '<span>' + esc(a.texto) + '</span></div>';
       }).join("") + '</div>');
     }
 

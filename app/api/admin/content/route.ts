@@ -37,7 +37,18 @@ export async function POST(request: Request) {
       if (!question || !answer || question.length > 300 || answer.length > 5000) return NextResponse.json({ error: 'Pergunta e resposta são obrigatórias e devem respeitar os limites de tamanho.' }, { status: 400 });
       if (body.sortOrder !== undefined && (!Number.isInteger(body.sortOrder) || (body.sortOrder as number) < 0)) return NextResponse.json({ error: 'Ordem inválida.' }, { status: 400 });
       const status = isContentStatus(body.status) ? body.status : ContentStatus.PUBLISHED;
-      const item = await prisma.faqEntry.create({ data: { question, answer, status, sortOrder: typeof body.sortOrder === 'number' ? body.sortOrder : 0 } });
+      const item = await prisma.$transaction(async tx => {
+        const ordered = await tx.faqEntry.findMany({ orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }] });
+        const sortOrder = typeof body.sortOrder === 'number' ? body.sortOrder : ordered.length;
+        if (sortOrder > ordered.length) return null;
+        const created = await tx.faqEntry.create({ data: { question, answer, status, sortOrder } });
+        ordered.splice(sortOrder, 0, created);
+        for (const [position, entry] of ordered.entries()) {
+          await tx.faqEntry.update({ where: { id: entry.id }, data: { sortOrder: position } });
+        }
+        return tx.faqEntry.findUnique({ where: { id: created.id } });
+      });
+      if (!item) return NextResponse.json({ error: 'Posição inválida.' }, { status: 400 });
       return NextResponse.json({ data: item }, { status: 201 });
     }
 
