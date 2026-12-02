@@ -1416,6 +1416,11 @@
     display: block;
   }
 
+  .home-shell .products-section .section-heading > div > .eyebrow {
+    text-transform: none;
+    letter-spacing: 0.08em;
+  }
+
   .home-shell .products-section .text-link {
     margin-top: 15px;
   }
