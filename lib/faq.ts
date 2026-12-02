@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { ContentStatus } from '@prisma/client';
 
 export type FaqItem = { q: string; a: string };
 
@@ -6,7 +7,7 @@ export type FaqItem = { q: string; a: string };
 export async function getPublishedFaqs(): Promise<FaqItem[]> {
   try {
     const entries = await prisma.faqEntry.findMany({
-      where: { status: { not: 'ARCHIVED' as any } },
+      where: { status: ContentStatus.PUBLISHED },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
     });
     return entries.map(e => ({ q: e.question, a: e.answer }));

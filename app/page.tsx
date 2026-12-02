@@ -47,11 +47,12 @@ const steps = [
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const [products, homeFaqs, footerConfig] = await Promise.all([
+  const [products, publishedFaqs, footerConfig] = await Promise.all([
     getCatalogProducts(),
     getPublishedFaqs(),
     getPublicFooterConfig(),
   ]);
+  const homeFaqs = publishedFaqs.slice(0, 8);
   return (
     <div className="home-shell">
       <div className="topbar">CONSULTA VEICULAR ONLINE <span aria-hidden="true">•</span> SUA TRANQUILIDADE É NOSSO FOCO</div>
@@ -223,6 +224,7 @@ export default async function Home() {
               <h2>Perguntas que todo mundo faz.</h2>
             </div>
             {homeFaqs.length ? <FAQ items={homeFaqs} /> : <p className="home-faq-empty">As perguntas frequentes serão publicadas em breve.</p>}
+            {publishedFaqs.length > homeFaqs.length && <div className="home-faq-more"><Link href="/faq">Ver todas as perguntas <ArrowRight size={16} /></Link></div>}
           </div>
         </section>
 

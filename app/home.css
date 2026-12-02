@@ -1121,6 +1121,26 @@
   line-height: 1.75;
 }
 
+.home-shell .home-faq-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.home-shell .home-faq-more a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--home-green);
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.home-shell .home-faq-more a:hover {
+  text-decoration: underline;
+}
+
 .home-shell .final {
   padding: 76px 0;
   background: linear-gradient(110deg, #082e61, #0b4b85);
