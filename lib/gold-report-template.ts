@@ -786,7 +786,7 @@ export const MODEL_HTML_TEMPLATE = `
         ? 'CONSTA COMERCIALIZAÇÃO PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS'
         : 'NÃO CONSTA COMERCIALIZAÇÃO PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS';
       var comercializacaoMensagem = d.comercializacao && d.comercializacao.texto ? d.comercializacao.texto : 'Não informado';
-      h.push(secao("carrinho", "Informações para comercialização",
+      h.push(secao("martelo", "Informações de leilão",
         '<div class="spec-status-grid" style="margin-bottom:12px">' +
         bandeira('Leilão', s.leiloes.length
           ? (s.leilaoResposta || 'Consta oferta em leilão')
@@ -807,13 +807,14 @@ export const MODEL_HTML_TEMPLATE = `
             return '<div class="spec-leilao-item"><b>' + esc(campo[0]) + '</b><div class="spec-leilao-value">' + esc(valor == null || String(valor).trim() === '' ? 'Não informado' : valor) + '</div></div>';
           }).join('') + '</div></div>';
         }).join('') + '</div>' : '') +
+        ''));
+      h.push(secao("carrinho", "Informações para comercialização",
         '<div class="spec-status-grid" style="margin-top:12px">' +
         compactStatusCard('Evento corporativo / remarketing automotivo', eventoCorporativoTexto, s.eventoCorporativo.consta) +
         compactStatusCard('Histórico de venda direta por maior oferta', vendaDiretaTexto, s.vendaDireta.consta) +
         compactStatusCard('Histórico de comercialização por banco ou seguradora', comercializacaoStatusTexto, s.comercializacao.consta, s.comercializacao.consta) +
         (!s.essencial ? compactStatusCard('Mensagem', comercializacaoMensagem, s.comercializacao.consta, true) : '') +
-        '</div>' +
-        ''));
+        '</div>'));
 
       // 27 FIPE
       if (d.historicoFipe && !vazio(d.historicoFipe) && typeof d.historicoFipe === 'object' && !Array.isArray(d.historicoFipe) && d.historicoFipe.historico) {
