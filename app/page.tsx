@@ -8,6 +8,7 @@ import TestimonialsSection from '@/components/testimonials-section';
 import SiteFooter from '@/components/site-footer';
 import { getCatalogProducts } from '@/lib/catalog';
 import { getPublishedFaqs } from '@/lib/faq';
+import { getPublicFooterConfig } from '@/lib/site-footer-config';
 import './home.css';
 
 const checks = [
@@ -46,8 +47,11 @@ const steps = [
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const products = await getCatalogProducts();
-  const homeFaqs = await getPublishedFaqs();
+  const [products, homeFaqs, footerConfig] = await Promise.all([
+    getCatalogProducts(),
+    getPublishedFaqs(),
+    getPublicFooterConfig(),
+  ]);
   return (
     <div className="home-shell">
       <div className="topbar">CONSULTA VEICULAR ONLINE <span aria-hidden="true">•</span> SUA TRANQUILIDADE É NOSSO FOCO</div>
@@ -231,7 +235,7 @@ export default async function Home() {
         </section>
       </main>
 
-      <SiteFooter />
+      <SiteFooter config={footerConfig} />
 
     </div>
   );

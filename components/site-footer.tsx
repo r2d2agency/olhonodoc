@@ -1,19 +1,9 @@
-'use client';
-
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 import { Facebook, Instagram, Linkedin, Youtube, MessageCircle, Mail, Phone } from 'lucide-react';
 import { companyInfo } from '@/lib/company-info';
-import { defaultFooter } from '@/lib/site-footer-config';
+import type { FooterConfig } from '@/lib/site-footer-config';
 
-type FooterConfig = typeof defaultFooter;
-const fallback = defaultFooter;
-
-export default function SiteFooter() {
-  const [config, setConfig] = useState<FooterConfig>(fallback);
-  useEffect(() => {
-    fetch('/api/site/footer').then(response => response.json()).then(data => { if (data?.columns) setConfig(data); }).catch(() => undefined);
-  }, []);
+export default function SiteFooter({ config }: { config: FooterConfig }) {
   const legal = `Olho no Doc Tecnologia e Informações Veiculares Ltda · CNPJ ${companyInfo.cnpj}`;
   const copyrightText = config.copyright.includes('CNPJ') ? config.copyright : `${config.copyright} · ${legal}`;
   const social = config.social || {};

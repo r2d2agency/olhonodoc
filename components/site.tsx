@@ -215,7 +215,21 @@ export function ProductCard({ product, featured = false }: { product: CatalogPro
   </article>;
 }
 
-export function FAQ({ items }: { items: { q: string; a: string }[] }) { const [active, setActive] = useState<number | null>(null); return <div className="faq-list">{items.map((item, index) => <div className={`faq-item ${active === index ? 'active' : ''}`} key={item.q}><button onClick={() => setActive(active === index ? null : index)}><span>{item.q}</span><ChevronDown size={18}/></button>{active === index && <p>{item.a}</p>}</div>)}</div>; }
+export function FAQ({ items }: { items: { q: string; a: string }[] }) {
+  const jsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: items.map(item => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    })),
+  }).replace(/</g, '\\u003c');
+  return <>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }}/>
+    <div className="faq-list">{items.map((item) => <details className="faq-item" key={item.q}><summary><span>{item.q}</span><ChevronDown size={18}/></summary><p>{item.a}</p></details>)}</div>
+  </>;
+}
 
 export function ReportPreview() { return <div className="report-shell"><div className="report-top"><span className="report-brand">olho<span>no</span>doc</span><span className="report-status"><span/> Consulta encontrada</span></div><div className="report-vehicle"><div><span className="eyebrow">Veículo consultado</span><h3>ABC1D23</h3><p>SUV demonstrativo · 2021/2022</p></div><span className="report-chip">DADOS DEMONSTRATIVOS</span></div><div className="report-grid">{[['Dados cadastrais','OK','ok'],['Roubo e furto','OK','ok'],['Leilão','Nenhum apontamento','ok'],['Restrições','Atenção','warn'],['Financiamento','Ver detalhes','neutral'],['Sinistro','Não informado','neutral']].map(([name, status, tone]) => <div className="report-row" key={name}><span>{name}</span><strong className={tone}>{status}</strong></div>)}</div></div>; }
 

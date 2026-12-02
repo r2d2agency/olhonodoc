@@ -4,7 +4,32 @@ import { SiteChrome } from '@/components/site-chrome';
 import TrackingScripts from '@/components/tracking-scripts';
 import CookieConsent from '@/components/cookie-consent';
 import { SITE_URL } from '@/lib/site-url';
+import SiteFooter from '@/components/site-footer';
+import { getPublicFooterConfig } from '@/lib/site-footer-config';
 
 export const metadata: Metadata = { metadataBase: new URL(SITE_URL), icons: { icon: '/logo-olho-no-doc.png', apple: '/logo-olho-no-doc.png' }, title: { default: 'Olho no Doc | Consulte antes de comprar', template: '%s | Olho no Doc' }, description: 'Consulte informações veiculares antes de fechar negócio. Escolha o nível de consulta que combina com sua decisão.', alternates: { canonical: '/' }, openGraph: { type: 'website', locale: 'pt_BR', siteName: 'Olho no Doc', title: 'Olho no Doc | Consulte antes de comprar', description: 'Informação veicular organizada para ajudar você a decidir melhor.' } };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="pt-BR"><body><SiteChrome>{children}</SiteChrome><TrackingScripts/><CookieConsent/></body></html>; }
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const footerConfig = await getPublicFooterConfig();
+  const footer = <SiteFooter config={footerConfig} />;
+  const organizationSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'Olho no Doc',
+    url: SITE_URL,
+    logo: `${SITE_URL}/logo-olho-no-doc.png`,
+    ...(footerConfig.phone || footerConfig.email ? {
+      contactPoint: [{
+        '@type': 'ContactPoint',
+        ...(footerConfig.phone ? { telephone: footerConfig.phone } : {}),
+        ...(footerConfig.email ? { email: footerConfig.email } : {}),
+        contactType: 'customer service',
+        availableLanguage: 'Portuguese',
+      }],
+    } : {}),
+    ...(footerConfig.address ? { address: { '@type': 'PostalAddress', streetAddress: footerConfig.address } } : {}),
+    sameAs: [...Object.values(footerConfig.social).filter(Boolean), footerConfig.floatingWhatsapp].filter(Boolean),
+  };
+  const organizationJsonLd = JSON.stringify(organizationSchema).replace(/</g, '\\u003c');
+  return <html lang="pt-BR"><body><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: organizationJsonLd }}/><SiteChrome footer={footer}>{children}</SiteChrome><TrackingScripts/><CookieConsent/></body></html>;
+}

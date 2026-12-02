@@ -1,4 +1,18 @@
+import { unstable_noStore as noStore } from 'next/cache';
+import { cache } from 'react';
+import { prisma } from '@/lib/prisma';
+
 export type SocialLinks = { instagram: string; facebook: string; youtube: string; linkedin: string; whatsapp: string };
+export type FooterConfig = {
+  description: string;
+  copyright: string;
+  social: SocialLinks;
+  phone: string;
+  email: string;
+  address: string;
+  floatingWhatsapp: string;
+  columns: { title: string; links: { label: string; href: string }[] }[];
+};
 
 export const defaultFooter = {
   description: 'Informação para você decidir melhor antes de comprar um veículo.',
@@ -14,3 +28,65 @@ export const defaultFooter = {
     { title: 'Conteúdos', links: [{ label: 'Blog', href: '/blog' }, { label: 'Exemplo de relatório', href: '/exemplo-relatorio' }, { label: 'Termos de uso', href: '/termos-de-uso' }, { label: 'Privacidade', href: '/politica-de-privacidade' }, { label: 'Cookies', href: '/politica-de-cookies' }, { label: 'Reembolso', href: '/politica-de-reembolso' }] },
   ],
 };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function safeUrl(value: unknown, allowPath = false) {
+  if (typeof value !== 'string') return '';
+  const url = value.trim();
+  if (allowPath && url.startsWith('/') && !url.startsWith('//')) return url;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? url : '';
+  } catch {
+    return '';
+  }
+}
+
+function normalizeColumns(value: unknown): FooterConfig['columns'] {
+  if (!Array.isArray(value)) return defaultFooter.columns;
+  return value.flatMap(candidate => {
+    if (!isRecord(candidate)) return [];
+    const title = typeof candidate.title === 'string' ? candidate.title.slice(0, 100) : '';
+    const links = Array.isArray(candidate.links)
+      ? candidate.links.flatMap(linkCandidate => {
+          if (!isRecord(linkCandidate)) return [];
+          const label = typeof linkCandidate.label === 'string' ? linkCandidate.label.slice(0, 100) : '';
+          const href = safeUrl(linkCandidate.href, true);
+          return label && href ? [{ label, href }] : [];
+        })
+      : [];
+    return title && links.length ? [{ title, links }] : [];
+  });
+}
+
+export const getPublicFooterConfig = cache(async (): Promise<FooterConfig> => {
+  noStore();
+  try {
+    const row = await prisma.setting.findUnique({ where: { key: 'site.footer' }, select: { value: true } });
+    const stored = isRecord(row?.value) ? row.value : {};
+    const storedSocial = isRecord(stored.social) ? stored.social : {};
+    return {
+      ...defaultFooter,
+      description: typeof stored.description === 'string' ? stored.description : defaultFooter.description,
+      copyright: typeof stored.copyright === 'string' ? stored.copyright : defaultFooter.copyright,
+      phone: typeof stored.phone === 'string' ? stored.phone.slice(0, 80) : defaultFooter.phone,
+      email: typeof stored.email === 'string' ? stored.email.slice(0, 160) : defaultFooter.email,
+      address: typeof stored.address === 'string' ? stored.address.slice(0, 300) : defaultFooter.address,
+      floatingWhatsapp: safeUrl(stored.floatingWhatsapp),
+      social: {
+        instagram: safeUrl(storedSocial.instagram),
+        facebook: safeUrl(storedSocial.facebook),
+        youtube: safeUrl(storedSocial.youtube),
+        linkedin: safeUrl(storedSocial.linkedin),
+        whatsapp: safeUrl(storedSocial.whatsapp),
+      },
+      columns: normalizeColumns(stored.columns),
+    };
+  } catch (error) {
+    console.error('[site-footer] não foi possível carregar as configurações públicas:', error);
+    return defaultFooter;
+  }
+});

@@ -733,3 +733,9 @@ footer.footer .brand img,.site-footer .brand img{width:auto !important;height:48
   .consulta-modal-price strong{font-size:1.05rem}
   .consulta-modal-card-bottom .button{width:auto;min-height:38px;padding:0 12px;font-size:.7rem}
 }
+
+.faq-item>summary{width:100%;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:22px 0;color:var(--ink);font-weight:600;list-style:none;cursor:pointer}
+.faq-item>summary::-webkit-details-marker{display:none}
+.faq-item>summary svg{flex:none;color:var(--green);transition:transform .2s}
+.faq-item[open]>summary svg{transform:rotate(180deg)}
+.faq-item>p{max-width:600px;margin:0 0 22px;font-size:.87rem}
