@@ -167,6 +167,10 @@ export const MODEL_HTML_TEMPLATE = `
   .spec-placa-wrapper{flex:1 1 auto;text-align:center}
   .spec-placa-wrapper small{font-weight:800;font-size:12px}
   .spec-leiloes{display:grid;gap:12px}
+  .spec-leilao-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .spec-leilao-item{min-width:0;background:#fff;border:1px solid var(--borda-2);border-radius:6px;padding:8px 10px;overflow-wrap:anywhere;break-inside:avoid}
+  .spec-leilao-item b{display:block;color:var(--muted);font-size:8.5px;text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px}
+  .spec-leilao-item span{display:block;font-size:10.5px;font-weight:700;color:var(--texto-2);overflow-wrap:anywhere}
   .recall-card{width:100%;background:#f4f5f7;border-radius:10px 10px 0 0;overflow:hidden;margin-bottom:16px;font-family:Inter,Arial,sans-serif}
   .recall-header{background:var(--azul);height:42px;display:flex;align-items:center;gap:10px;padding:0 14px;color:#fff;font-weight:700;font-size:15px}
   .recall-icon-tag{display:inline-block;width:14px;height:14px;background:#fff;border-radius:2px;position:relative}
@@ -221,7 +225,7 @@ export const MODEL_HTML_TEMPLATE = `
   }
   @media screen and (max-width:720px){
     .alertas{grid-template-columns:repeat(2,1fr);gap:10px}
-    .campos,.status-grid,.spec-status-grid,.registro,.odometro,.fipe-cards,.dup-grid,.spec-cards,.recall-cols{grid-template-columns:1fr !important}
+    .campos,.status-grid,.spec-status-grid,.spec-leilao-grid,.registro,.odometro,.fipe-cards,.dup-grid,.spec-cards,.recall-cols{grid-template-columns:1fr !important}
     .spec-2col .campos,.spec-3col .campos{grid-template-columns:1fr !important}
     .pagina{padding:14px 10px 28px}
     .secao>.corpo{padding:12px}
@@ -341,6 +345,16 @@ export const MODEL_HTML_TEMPLATE = `
           return '<div class="item"><div class="l">' + esc(k) + '</div><div class="v">' + esc(r[k]) + '</div></div>';
         }).join("") + '</div>';
       }).join("");
+  }
+
+  function leilaoRegistros(lista) {
+    if (vazio(lista)) return "";
+    return '<div class="spec-leiloes">' + lista.map(function (registro, index) {
+      return '<div class="spec-card"><div class="subtitulo">Registro de leilão ' + (index + 1) + '</div><div class="spec-leilao-grid">' +
+        Object.keys(registro).map(function (chave) {
+          return '<div class="spec-leilao-item"><b>' + esc(chave) + '</b><span>' + esc(registro[chave]) + '</span></div>';
+        }).join("") + '</div></div>';
+    }).join("") + '</div>';
   }
 
   function stBox(s) {
@@ -741,15 +755,17 @@ export const MODEL_HTML_TEMPLATE = `
         '</div>' +
         (s.leiloes.length ? '<div class="spec-leiloes">' + s.leiloes.map(function (l) {
           var leiloeiro = /^NC$/i.test(l.leiloeiro) ? 'N/C' : l.leiloeiro;
-          return '<div class="spec-card spec-leilao"><div class="spec-2col">' +
-            '<div><b>Placa:</b> ' + esc(l.placa) + '</div><div><b>Data do leilão:</b> ' + esc(l.dataLeilao) + '</div>' +
-            '<div><b>Condição do veículo:</b> ' + esc(l.condicao) + '</div><div><b>Lote:</b> ' + esc(l.lote) + '</div>' +
-            '<div><b>Leiloeiro:</b> ' + esc(leiloeiro) + '</div><div><b>Comitente:</b> ' + esc(l.comitente) + '</div>' +
-            '<div><b>Marca/Modelo:</b> ' + esc(l.marcaModelo) + '</div><div><b>Ano Fabricação / Modelo:</b> ' + esc(l.ano) + '</div>' +
-            '<div><b>Tipo de veículo:</b> ' + esc(l.tipoVeiculo) + '</div><div><b>Cor:</b> ' + esc(l.cor) + '</div>' +
-            '<div><b>N° Motor:</b> N/I</div><div><b>N° Chassi:</b> ' + esc(l.chassi) + '</div>' +
-            '<div><b>Nº Renavam:</b> N/I</div><div><b>Sit Chassi:</b> N/I</div>' +
-            '<div><b>Observação:</b> N/I</div></div></div>';
+          var camposLeilao = [
+            ['Placa', l.placa], ['Data do leilão', l.dataLeilao], ['Condição do veículo', l.condicao],
+            ['Lote', l.lote], ['Leiloeiro', leiloeiro], ['Comitente', l.comitente],
+            ['Marca/Modelo', l.marcaModelo], ['Ano fabricação / modelo', l.ano],
+            ['Tipo de veículo', l.tipoVeiculo], ['Cor', l.cor], ['Nº do motor', 'N/I'],
+            ['Nº do chassi', l.chassi], ['Nº Renavam', 'N/I'], ['Situação do chassi', 'N/I'],
+            ['Observação', 'N/I']
+          ];
+          return '<div class="spec-card"><div class="spec-leilao-grid">' + camposLeilao.map(function (campo) {
+            return '<div class="spec-leilao-item"><b>' + esc(campo[0]) + '</b><span>' + esc(campo[1]) + '</span></div>';
+          }).join('') + '</div></div>';
         }).join('') + '</div>' : '') +
         blocoTitulo('EVENTO CORPORATIVO/REMARKETING AUTOMOTIVO', s.eventoCorporativo.consta ? 'var(--vermelho)' : 'var(--verde)') +
         '<div class="texto-formatado">' + (s.eventoCorporativo.consta ? 'CONSTA EVENTO CORPORATIVO' : 'NÃO CONSTA EVENTO CORPORATIVO / REMARKETING AUTOMOTIVO PARA A PLACA ' + s.placa.replace(/-/g, '') + ' NAS BASES CONSULTADAS') + '</div>' +
@@ -903,7 +919,7 @@ export const MODEL_HTML_TEMPLATE = `
       var leilaoPositivo = !vazio(d.leilao) || Boolean(d.leilaoStatus);
       var corpoLeilao = '<div class="spec-status-grid" style="margin-bottom:12px">' +
         compactStatusCard('Resultado', leilaoPositivo ? (d.leilaoStatus || 'Consta oferta em leilão') : '', leilaoPositivo) + '</div>' +
-        (vazio(d.leilao) ? '' : registros(d.leilao, "Detalhes do leilão"));
+        leilaoRegistros(d.leilao);
       h.push(secao("martelo", "Leilão", corpoLeilao));
     }
 
