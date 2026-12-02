@@ -168,9 +168,9 @@ export const MODEL_HTML_TEMPLATE = `
   .spec-placa-wrapper small{font-weight:800;font-size:12px}
   .spec-leiloes{display:grid;gap:12px}
   .spec-leilao-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-  .spec-leilao-item{min-width:0;background:#fff;border:1px solid var(--borda-2);border-radius:6px;padding:8px 10px;overflow-wrap:anywhere;break-inside:avoid}
-  .spec-leilao-item b{display:block;color:var(--muted);font-size:8.5px;text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px}
-  .spec-leilao-item span{display:block;font-size:10.5px;font-weight:700;color:var(--texto-2);overflow-wrap:anywhere}
+  .spec-leilao-item{min-width:0;break-inside:avoid}
+  .spec-leilao-item>b{display:block;font-weight:700;font-size:10px;margin-bottom:5px;overflow-wrap:anywhere}
+  .spec-leilao-value{min-height:38px;border:1px solid var(--borda-2);border-radius:6px;background:var(--fundo-card);padding:8px 10px;font-size:10.5px;font-weight:600;color:var(--texto-2);overflow-wrap:anywhere;white-space:pre-wrap}
   .recall-card{width:100%;background:#f4f5f7;border-radius:10px 10px 0 0;overflow:hidden;margin-bottom:16px;font-family:Inter,Arial,sans-serif}
   .recall-header{background:var(--azul);height:42px;display:flex;align-items:center;gap:10px;padding:0 14px;color:#fff;font-weight:700;font-size:15px}
   .recall-icon-tag{display:inline-block;width:14px;height:14px;background:#fff;border-radius:2px;position:relative}
@@ -352,7 +352,8 @@ export const MODEL_HTML_TEMPLATE = `
     return '<div class="spec-leiloes">' + lista.map(function (registro, index) {
       return '<div class="spec-card"><div class="subtitulo">Registro de leilão ' + (index + 1) + '</div><div class="spec-leilao-grid">' +
         Object.keys(registro).map(function (chave) {
-          return '<div class="spec-leilao-item"><b>' + esc(chave) + '</b><span>' + esc(registro[chave]) + '</span></div>';
+          var valor = registro[chave];
+          return '<div class="spec-leilao-item"><b>' + esc(chave) + '</b><div class="spec-leilao-value">' + esc(valor == null || String(valor).trim() === '' ? 'Não informado' : valor) + '</div></div>';
         }).join("") + '</div></div>';
     }).join("") + '</div>';
   }
@@ -361,27 +362,32 @@ export const MODEL_HTML_TEMPLATE = `
     var ok = !s || s.status === "ok";
     var ic = ok ? I.ok : I.erro;
     var titulo = ok ? "Nada consta" : esc(s.titulo || "Alerta");
-    var desc = ok ? " " : esc(s.descricao || " ");
-    return '<div class="st-box ' + (ok ? "st-ok" : "st-alerta") + '">' + ic + '<div><b>' + titulo + '</b><span>' + desc + '</span></div></div>';
+    var descricao = String(s && (s.descricao || s.resposta) || "").trim();
+    var desc = descricao ? '<span>' + esc(descricao) + '</span>' : '';
+    return '<div class="st-box ' + (ok ? "st-ok" : "st-alerta") + '">' + ic + '<div><b>' + titulo + '</b>' + desc + '</div></div>';
   }
 
   function stItem(rotulo, s, full) {
-    var val = s && (s.valor || s.texto || s.titulo);
+    var val = s && (s.valor != null && s.valor !== "" ? s.valor : s.texto != null && s.texto !== "" ? s.texto : s.titulo);
     var alerta = s && s.status === "alerta";
     var texto = String(val || "").trim();
     var textoGenerico = /^aten[cç][aã]o:\s*consta apontamento\b/i.test(texto);
     var titulo = alerta ? (s.titulo || (textoGenerico || texto.length > 64 ? "Consta apontamento" : texto || "Consta registro")) : "Nada consta";
-    var detalhe = alerta && !textoGenerico && texto.length > 64 ? texto : (alerta && s.descricao ? String(s.descricao).trim() : "");
+    var detalhe = String(s && (s.descricao || s.resposta) || "").trim();
+    if (!detalhe && texto && texto.toLowerCase() !== String(titulo).toLowerCase()) {
+      detalhe = texto;
+    }
+    if (detalhe.toLowerCase() === String(titulo).toLowerCase()) detalhe = "";
     var box = '<div class="st-box ' + (alerta ? "st-alerta" : "st-ok") + '">' + (alerta ? I.erro : I.ok) +
       '<div><b>' + esc(titulo) + '</b>' + (detalhe ? '<span>' + esc(detalhe) + '</span>' : '') + '</div></div>';
     return '<div class="st-item' + (full ? " full" : "") + '"><div class="l">' + esc(rotulo) + '</div>' + box + '</div>';
   }
 
   function compactStatusCard(rotulo, valor, positivo) {
-    var texto = String(valor || "").trim();
+    var texto = String(valor == null ? "" : valor).trim();
     var generico = /^aten[cç][aã]o:\s*consta apontamento\b/i.test(texto);
     var titulo = positivo ? (generico || texto.length > 64 ? "Consta apontamento" : texto || "Consta registro") : "Nada consta";
-    var detalhe = positivo && !generico && texto.length > 64 ? texto : "";
+    var detalhe = texto && texto.toLowerCase() !== titulo.toLowerCase() ? texto : "";
     return '<div><div class="l" style="font-weight:700;margin-bottom:6px">' + esc(rotulo) + '</div>' +
       '<div class="status-card ' + (positivo ? 'st-alerta' : 'st-ok') + '">' +
       (positivo ? I.erro : I.ok) + '<div class="status-card-content"><b>' + esc(titulo) + '</b>' +
@@ -602,8 +608,8 @@ export const MODEL_HTML_TEMPLATE = `
       h.push(secao("info", "Restrições e outras informações",
         '<div class="spec-status-grid">' +
         bandeira('Outras informações', s.restricoesTexto, s.restricoesTexto !== 'NADA CONSTA') +
-        bandeira('Queixa ativa', s.queixaAtiva ? 'Existe ocorrência de roubo e furto' : '', s.queixaAtiva) +
-        bandeira('Histórico de roubo e furto', s.historicoRfAtivo ? 'Existe histórico de roubo e furto' : '', s.historicoRfAtivo) +
+        bandeira('Queixa ativa', s.queixaAtiva ? 'Existe ocorrência de roubo e furto' : 'Não existe queixa de roubo e furto ativa', s.queixaAtiva) +
+        bandeira('Histórico de roubo e furto', s.historicoRfAtivo ? 'Existe histórico de roubo e furto' : 'Não existe histórico de roubo e furto', s.historicoRfAtivo) +
         '</div>'));
 
       // 6
@@ -751,7 +757,9 @@ export const MODEL_HTML_TEMPLATE = `
       // 22-26 — comercialização com 4 blocos
       h.push(secao("carrinho", "Informações para comercialização",
         '<div class="spec-status-grid" style="margin-bottom:12px">' +
-        bandeira('Leilão', s.leiloes.length ? 'Consta oferta em leilão' : '', s.leiloes.length > 0) +
+        bandeira('Leilão', s.leiloes.length
+          ? (s.leilaoResposta || 'Consta oferta em leilão')
+          : (s.leilaoResposta || 'NÃO CONSTA OFERTA EM LEILÃO PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS'), s.leiloes.length > 0) +
         '</div>' +
         (s.leiloes.length ? '<div class="spec-leiloes">' + s.leiloes.map(function (l) {
           var leiloeiro = /^NC$/i.test(l.leiloeiro) ? 'N/C' : l.leiloeiro;
@@ -764,7 +772,8 @@ export const MODEL_HTML_TEMPLATE = `
             ['Observação', 'N/I']
           ];
           return '<div class="spec-card"><div class="spec-leilao-grid">' + camposLeilao.map(function (campo) {
-            return '<div class="spec-leilao-item"><b>' + esc(campo[0]) + '</b><span>' + esc(campo[1]) + '</span></div>';
+            var valor = campo[1];
+            return '<div class="spec-leilao-item"><b>' + esc(campo[0]) + '</b><div class="spec-leilao-value">' + esc(valor == null || String(valor).trim() === '' ? 'Não informado' : valor) + '</div></div>';
           }).join('') + '</div></div>';
         }).join('') + '</div>' : '') +
         blocoTitulo('EVENTO CORPORATIVO/REMARKETING AUTOMOTIVO', s.eventoCorporativo.consta ? 'var(--vermelho)' : 'var(--verde)') +
@@ -910,15 +919,16 @@ export const MODEL_HTML_TEMPLATE = `
     if (d.rouboFurto) {
       var rf = d.rouboFurto;
       var corpoRF = '<div class="caixa-destaque">' +
-        stBox(rf.possuiHistorico ? { status: "alerta", titulo: rf.mensagem || "Veículo possui histórico de roubo e furto", descricao: " " } : { status: "ok", titulo: rf.mensagem || "Nada consta", descricao: " " }) +
+        stBox(rf.possuiHistorico ? { status: "alerta", titulo: rf.mensagem || "Veículo possui histórico de roubo e furto" } : { status: "ok", descricao: rf.mensagem }) +
         '</div>' + (vazio(rf.registros) ? "" : registros(rf.registros));
       h.push(secao("escudo", "Histórico de roubo e furto", corpoRF));
     }
 
     if (d.leilao !== undefined) {
       var leilaoPositivo = !vazio(d.leilao) || Boolean(d.leilaoStatus);
+      var leilaoResposta = leilaoPositivo ? (d.leilaoStatus || 'Consta oferta em leilão') : d.leilaoResposta;
       var corpoLeilao = '<div class="spec-status-grid" style="margin-bottom:12px">' +
-        compactStatusCard('Resultado', leilaoPositivo ? (d.leilaoStatus || 'Consta oferta em leilão') : '', leilaoPositivo) + '</div>' +
+        compactStatusCard('Resultado', leilaoResposta, leilaoPositivo) + '</div>' +
         leilaoRegistros(d.leilao);
       h.push(secao("martelo", "Leilão", corpoLeilao));
     }

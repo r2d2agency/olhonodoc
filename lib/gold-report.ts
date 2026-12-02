@@ -361,7 +361,7 @@ export function buildData(response: CompanyResponse, plate: string, status: stri
   const alertas: { icone: string; texto: string; tipo: 'alerta' | 'atencao' }[] = [];
 
   const sinistroPos = isPositiveMsg(sinistro.resposta || sinistro.mensagem);
-  const sinistroTxt = formatTextBlock(sinistro.mensagem || sinistro.resposta || '');
+  const sinistroTxt = formatTextBlock(valueToText(sinistro.mensagem || sinistro.resposta || ''));
   if (sinistroPos) alertas.push({ icone: 'sinistro', texto: sinistroTxt || 'Consta sinistro de indenização integral', tipo: 'alerta' });
 
   // Leilão
@@ -498,6 +498,7 @@ export function buildData(response: CompanyResponse, plate: string, status: stri
   const leilaoRegs = registrosFromArray(leiloesArr, { dropKeys: leilaoDrop });
   // fallback if records became empty but there were items
   const leilaoHas = leiloesArr.length > 0 || isPositiveMsg(leilao.resposta);
+  const leilaoResposta = formatTextBlock(valueToText(leilao.resposta || leilao.mensagem || ''));
 
   // Comercialização - positive highlight in red, keep text
   const comercializacaoTexto = formatTextBlock(comercialTxt);
@@ -1037,12 +1038,13 @@ export function buildData(response: CompanyResponse, plate: string, status: stri
     vendaDireta: { tituloDaFaixa: 'Venda direta', status: (r.vendaDireta && (asRecord(r.vendaDireta).constaVendaDireta || isPositiveMsg(asRecord(r.vendaDireta).resposta))) ? 'alerta' : 'ok', titulo: (r.vendaDireta && isPositiveMsg(asRecord(r.vendaDireta).resposta)) ? norm(asRecord(r.vendaDireta).resposta) : (r.vendaDireta && asRecord(r.vendaDireta).constaVendaDireta ? 'Consta venda direta' : 'Nada consta') },
     eventoCorporativo: { tituloDaFaixa: 'Evento corporativo', status: (r.eventoCorporativo && (asRecord(r.eventoCorporativo).constaEventoCorporativo || isPositiveMsg(asRecord(r.eventoCorporativo).resposta))) ? 'alerta' : 'ok', titulo: (r.eventoCorporativo && isPositiveMsg(asRecord(r.eventoCorporativo).resposta)) ? norm(asRecord(r.eventoCorporativo).resposta) : (r.eventoCorporativo && asRecord(r.eventoCorporativo).constaEventoCorporativo ? 'Consta evento corporativo' : 'Nada consta') },
     parecer,
-    sinistroCortesia: { status: sinistroPos ? 'alerta' : 'ok', titulo: sinistroPos ? (sinistroTxt || 'Consta sinistro de indenização integral') : 'Nada consta' },
-    indicioSinistroCortesia: { status: indicioPos ? 'alerta' : 'ok', titulo: indicioPos ? (indicioMsg || 'Consta indício de sinistro') : 'Nada consta' },
+    sinistroCortesia: { status: sinistroPos ? 'alerta' : 'ok', titulo: sinistroPos ? (sinistroTxt || 'Consta sinistro de indenização integral') : 'Nada consta', resposta: sinistroPos ? '' : sinistroTxt },
+    indicioSinistroCortesia: { status: indicioPos ? 'alerta' : 'ok', titulo: indicioPos ? (indicioMsg || 'Consta indício de sinistro') : 'Nada consta', resposta: indicioPos ? '' : indicioMsg },
     comercializacao: { texto: comercializacaoTexto, destaque: comercializacaoPos },
     comunicacaoVenda: formatTextBlock(cv.resposta || cv.mensagem || ''),
     leilao: leilaoRegs,
-    leilaoStatus: leilaoHas && !leilaoRegs.length ? (formatTextBlock(leilao.resposta as string) || 'Consta oferta em leilão') : '',
+    leilaoStatus: leilaoHas && !leilaoRegs.length ? (leilaoResposta || 'Consta oferta em leilão') : '',
+    leilaoResposta,
     rouboFurto: rfPositive ? { possuiHistorico: true, mensagem: rfMensagemFmt || 'Consta histórico de roubo/furto', registros: rfRegs } : (rfMsg && (isNadaConstaMsg(rfMsg) || /negativ/i.test(rfMsg)) ? { possuiHistorico: false, mensagem: formatTextBlock(rfMsg), registros: [] } : null),
     informacoesComplementares,
     duplicidadeMotor,
@@ -1120,6 +1122,7 @@ export function buildData(response: CompanyResponse, plate: string, status: stri
       sinistroTexto: sinistroSpec,
       sinistroPositivo: sinistroPos,
       leiloes: leiloesSpec,
+      leilaoResposta,
       parecer: { nivel: parecer.nivel, resumo: parecer.resumo },
       vendaDireta: { consta: Boolean(asRecord(r.vendaDireta).constaVendaDireta) },
       eventoCorporativo: { consta: Boolean(asRecord(r.eventoCorporativo).constaEventoCorporativo) },
