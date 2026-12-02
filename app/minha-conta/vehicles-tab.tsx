@@ -27,6 +27,7 @@ function aggValue(report: Record<string, any> | null | undefined, key: string) {
 export default function VehiclesTab({ queries, onNewQuery }: { queries: AccountQuery[]; onNewQuery: () => void }) {
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<string | null>(null);
+  const [viewingPlate, setViewingPlate] = useState('');
   const [viewingId, setViewingId] = useState('');
 
   const vehicles = useMemo<Vehicle[]>(() => {
@@ -65,6 +66,7 @@ export default function VehiclesTab({ queries, onNewQuery }: { queries: AccountQ
     if (!term) return true;
     return [v.plate, v.brand, v.model, v.year, v.uf, v.city].some(s => s.toLowerCase().includes(term));
   });
+  const viewingVehicle = vehicles.find(vehicle => vehicle.plate === viewingPlate);
 
   if (vehicles.length === 0) return <section className="customer-tab-content">
     <span className="customer-eyebrow">GARAGEM</span><h1>Meus veículos</h1>
@@ -95,30 +97,45 @@ export default function VehiclesTab({ queries, onNewQuery }: { queries: AccountQ
         {open === v.plate && <div className="customer-vehicle-details">
           <p><small>CHASSI</small><strong style={{ overflowWrap: 'anywhere' }}>{v.chassis || '—'}</strong></p>
           <p><small>CONSULTAS DESTA PLACA</small><strong>{v.consultas.length}</strong></p>
-          <div className="customer-vehicle-queries">
-            {v.consultas.map(q => {
-              const available = q.query?.companyStatus === 'COMPLETED' && Boolean(q.query.reportPdfGeneratedAt);
-              const queryCode = q.query?.codigoConsulta || q.id;
-              return <div className="customer-vehicle-query-item" key={q.id}>
-                <div className="customer-vehicle-query-info">
-                  <span>{q.product.name}</span>
-                  <small>{new Date(q.createdAt).toLocaleString('pt-BR')}</small>
-                  <span className={`customer-query-status ${available ? 'completed' : (q.query?.companyStatus || q.status).toLowerCase()}`}>{available ? 'Disponível' : q.query?.companyStatus || q.status}</span>
-                </div>
-                {available && <div className="customer-query-report-actions">
-                  <button className="customer-query-icon-action" type="button" aria-label={`Visualizar relatório da consulta ${queryCode}`} title="Visualizar consulta" onClick={() => setViewingId(q.id)}>
-                    <Eye size={16} />
-                  </button>
-                  <a className="customer-query-icon-action" aria-label={`Baixar PDF da consulta ${queryCode}`} title="Baixar PDF" href={`/api/account/queries/${encodeURIComponent(q.id)}/pdf`}>
-                    <ArrowDownToLine size={16} />
-                  </a>
-                </div>}
-              </div>;
-            })}
-          </div>
         </div>}
+        <div className="customer-vehicle-card-actions">
+          <button type="button" className="customer-secondary-button" onClick={() => setViewingPlate(v.plate)}>
+            <FileText size={16} /> Ver consultas ({v.consultas.length})
+          </button>
+        </div>
       </article>)}
     </div>
+    {viewingVehicle && <div className="customer-report-modal" role="dialog" aria-modal="true" aria-labelledby="customer-vehicle-queries-title" onClick={() => setViewingPlate('')}>
+      <div className="customer-vehicle-queries-modal" onClick={event => event.stopPropagation()}>
+        <div className="customer-report-modal-head">
+          <strong id="customer-vehicle-queries-title"><FileText size={17} /> Consultas da placa {viewingVehicle.plate}</strong>
+          <button type="button" onClick={() => setViewingPlate('')}>Fechar</button>
+        </div>
+        <div className="customer-vehicle-modal-list">
+          {viewingVehicle.consultas.map(q => {
+            const available = q.query?.companyStatus === 'COMPLETED' && Boolean(q.query.reportPdfGeneratedAt);
+            const queryCode = q.query?.codigoConsulta || q.id;
+            return <article className="customer-vehicle-modal-query" key={q.id}>
+              <div className="customer-vehicle-modal-query-info">
+                <strong>{q.product.name}</strong>
+                <small>{new Date(q.createdAt).toLocaleString('pt-BR')}</small>
+                <span className={`customer-query-status ${available ? 'completed' : (q.query?.companyStatus || q.status).toLowerCase()}`}>
+                  {available ? 'Disponível' : q.query?.companyStatus || q.status}
+                </span>
+              </div>
+              {available && <div className="customer-query-report-actions">
+                <button className="customer-query-icon-action" type="button" aria-label={`Visualizar relatório da consulta ${queryCode}`} title="Visualizar consulta" onClick={() => setViewingId(q.id)}>
+                  <Eye size={16} />
+                </button>
+                <a className="customer-query-icon-action" aria-label={`Baixar PDF da consulta ${queryCode}`} title="Baixar PDF" href={`/api/account/queries/${encodeURIComponent(q.id)}/pdf`}>
+                  <ArrowDownToLine size={16} />
+                </a>
+              </div>}
+            </article>;
+          })}
+        </div>
+      </div>
+    </div>}
     {viewingId && <div className="customer-report-modal" role="dialog" aria-modal="true" aria-label="Relatório da consulta" onClick={() => setViewingId('')}>
       <div className="customer-report-modal-card" onClick={event => event.stopPropagation()}>
         <div className="customer-report-modal-head">

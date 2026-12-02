@@ -366,6 +366,8 @@ body{padding-bottom:65px}
 .customer-vehicle-info strong,.customer-vehicle-details strong{display:block;margin-top:2px;color:#17394c;font-size:.8rem}
 .customer-vehicle-details{margin-top:14px;padding-top:12px;border-top:1px dashed #dce7ed}
 .customer-vehicle-details p{margin:0 0 10px}
+.customer-vehicle-card-actions{display:flex;justify-content:flex-end;margin-top:14px;padding-top:12px;border-top:1px solid #edf2f4}
+.customer-vehicle-card-actions .customer-secondary-button{min-height:38px}
 .customer-vehicle-queries{display:grid;gap:6px}
 .customer-vehicle-queries>div{display:flex;align-items:center;gap:8px;padding:8px;border-radius:5px;background:#f7fafb;font-size:.72rem;color:#52707c}
 .customer-vehicle-queries small{margin-left:auto;white-space:nowrap}
@@ -375,9 +377,19 @@ body{padding-bottom:65px}
 .customer-vehicle-query-info small{margin-left:0}
 .customer-vehicle-query-info .customer-query-status{flex:none}
 .customer-vehicle-query-item .customer-query-report-actions{flex:none}
+.customer-vehicle-queries-modal{width:min(760px,96vw);max-height:calc(100vh - 40px);overflow:auto;background:#fff;border-radius:10px;padding:18px}
+.customer-vehicle-queries-modal .customer-report-modal-head>button{min-height:36px;padding:0 12px;border:1px solid #dfe7ea;border-radius:5px;background:#fff;color:#526671;font-size:.7rem;font-weight:700;cursor:pointer}
+.customer-vehicle-modal-list{display:grid;gap:9px}
+.customer-vehicle-modal-query{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;min-width:0;padding:12px;border:1px solid #e2e9ed;border-radius:7px;background:#f9fbfc}
+.customer-vehicle-modal-query-info{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 12px;min-width:0}
+.customer-vehicle-modal-query-info>strong{min-width:0;color:#17394c;font-size:.78rem;overflow-wrap:anywhere}
+.customer-vehicle-modal-query-info>small{color:#7a8a93;font-size:.66rem;text-align:right}
+.customer-vehicle-modal-query-info>.customer-query-status{justify-self:start}
+.customer-vehicle-modal-query .customer-query-report-actions{display:flex;gap:7px;flex:none}
 .customer-report-modal-head>strong{display:inline-flex;align-items:center;gap:8px}
 @media(max-width:560px){.customer-vehicle-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.customer-vehicle-queries>.customer-vehicle-query-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}.customer-vehicle-query-info{flex-wrap:wrap}.customer-vehicle-query-info small{width:100%;order:3}.customer-vehicle-query-info .customer-query-status{margin-left:0}.customer-vehicle-query-item .customer-query-report-actions{grid-column:2;grid-row:1;align-self:center}}
+@media(max-width:560px){.customer-vehicle-card-actions .customer-secondary-button{width:100%;justify-content:center}.customer-vehicle-queries-modal{width:100%;max-height:calc(100vh - 20px);padding:14px}.customer-vehicle-modal-query{grid-template-columns:minmax(0,1fr);gap:10px}.customer-vehicle-modal-query-info{grid-template-columns:minmax(0,1fr);gap:6px}.customer-vehicle-modal-query-info>small{text-align:left}.customer-vehicle-modal-query .customer-query-report-actions{justify-content:flex-end}}
 
 /* Ajustes mobile: checkout e cards de consulta */
 @media(max-width:700px){
