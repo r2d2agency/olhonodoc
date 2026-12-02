@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Check, FileSearch, Gavel, LockKeyhole, ShieldCheck, Siren, Wrench } from 'lucide-react';
+import { ArrowRight, CarFront, Check, FileSearch, Gavel, LockKeyhole, ShieldCheck, Siren, Wrench } from 'lucide-react';
 import { FAQ, PlateInput, ProductCard, ReportPreview } from '@/components/site';
 import HomeAccountButton from '@/components/home-account-button';
 import HomeMobileNav from '@/components/home-mobile-nav';
@@ -11,12 +11,30 @@ import { getPublishedFaqs } from '@/lib/faq';
 import './home.css';
 
 const checks = [
-  { icon: Gavel, title: 'Passagem por leilão', text: 'Saiba se o veículo já foi leiloado e em que condições, um dos fatores que mais derrubam o valor de revenda.' },
-  { icon: Siren, title: 'Sinistro e perda total', text: 'Verifique registros de acidentes, indenizações e indícios de perda total.' },
-  { icon: ShieldCheck, title: 'Roubo e furto', text: 'Confira se há ou já houve registro de roubo ou furto para o veículo.' },
-  { icon: LockKeyhole, title: 'Restrições e gravame', text: 'Identifique alienação fiduciária, financiamento ativo e bloqueios que impedem a transferência.' },
-  { icon: Wrench, title: 'Recall', text: 'Veja se o modelo tem chamados de recall do fabricante ainda pendentes.' },
-  { icon: FileSearch, title: 'Dados cadastrais', text: 'Marca, modelo, ano, cor, chassi parcial e características para conferir com o documento.' }
+  { icon: CarFront, category: 'Dados do veículo', title: 'Dados cadastrais atuais do veículo', text: 'Consulte os principais dados de identificação e a situação cadastral disponível.' },
+  { icon: FileSearch, category: 'Dados do veículo', title: 'Dados originais de fabricação', text: 'Confira as informações de origem e fabricação retornadas pelas bases consultadas.' },
+  { icon: Wrench, category: 'Dados do veículo', title: 'Características técnicas do veículo', text: 'Veja características e especificações técnicas disponíveis para o veículo.' },
+  { icon: ShieldCheck, category: 'Roubo e furto', title: 'Queixa ativa de roubo e furto', text: 'Verifique se há registro ativo de roubo ou furto nas bases consultadas.' },
+  { icon: ShieldCheck, category: 'Roubo e furto', title: 'Histórico de roubo, furto e recuperação', text: 'Consulte registros históricos de ocorrência e recuperação, quando disponíveis.' },
+  { icon: FileSearch, category: 'Segurança', title: 'Certificado de Segurança Veicular (CSV)', text: 'Confira a existência de registro de CSV nas informações retornadas.' },
+  { icon: LockKeyhole, category: 'Restrições', title: 'Restrições administrativas', text: 'Identifique anotações administrativas que possam exigir atenção.' },
+  { icon: LockKeyhole, category: 'Restrições', title: 'Restrições judiciais', text: 'Verifique registros judiciais ou restrições associadas ao veículo.' },
+  { icon: LockKeyhole, category: 'Restrições', title: 'Restrições financeiras', text: 'Confira apontamentos financeiros vinculados ao veículo, quando informados.' },
+  { icon: LockKeyhole, category: 'Restrições', title: 'Restrições tributárias', text: 'Consulte registros tributários disponíveis para a identificação do veículo.' },
+  { icon: LockKeyhole, category: 'Restrições', title: 'Bloqueios veiculares', text: 'Veja se há bloqueios registrados que mereçam verificação.' },
+  { icon: LockKeyhole, category: 'Restrições', title: 'Impedimentos de transferência', text: 'Confira apontamentos que podem interferir na transferência do veículo.' },
+  { icon: FileSearch, category: 'Registros', title: 'Comunicação de venda', text: 'Verifique se há comunicação de venda registrada nas bases consultadas.' },
+  { icon: Wrench, category: 'Segurança', title: 'Recall e campanhas de segurança', text: 'Consulte registros de recall ou campanhas de segurança disponíveis.' },
+  { icon: LockKeyhole, category: 'Registros', title: 'Registro de financiamento e gravame', text: 'Confira registros de financiamento ou gravame associados ao veículo.' },
+  { icon: Siren, category: 'Sinistros', title: 'Indícios de sinistros e avarias', text: 'Veja apontamentos de sinistro ou avaria que possam constar nas bases.' },
+  { icon: Siren, category: 'Sinistros', title: 'Sinistro de indenização integral (perda total)', text: 'Verifique registros de indenização integral ou perda total, quando informados.' },
+  { icon: FileSearch, category: 'Mercado', title: 'Parecer técnico de média de aceitação no mercado securitário', text: 'Consulte informações disponíveis relacionadas à aceitação no mercado securitário.' },
+  { icon: Gavel, category: 'Leilão', title: 'Histórico de passagem por leilão', text: 'Confira se há registro de passagem do veículo por leilão.' },
+  { icon: Gavel, category: 'Leilão', title: 'Origem e classificação dos registros de leilão', text: 'Veja a origem e a classificação dos registros de leilão retornados.' },
+  { icon: FileSearch, category: 'Comercialização', title: 'Histórico de comercialização por bancos e instituições financeiras', text: 'Consulte registros de comercialização associados a instituições financeiras.' },
+  { icon: FileSearch, category: 'Comercialização', title: 'Histórico de comercialização por seguradoras', text: 'Confira registros de comercialização vinculados a seguradoras, quando disponíveis.' },
+  { icon: FileSearch, category: 'Mercado', title: 'Precificador veicular', text: 'Consulte referências de preço disponíveis para o veículo.' },
+  { icon: FileSearch, category: 'Mercado', title: 'Estimativa de desvalorização de mercado', text: 'Veja uma estimativa de desvalorização conforme os dados disponíveis.' }
 ];
 
 const steps = [
@@ -80,22 +98,35 @@ export default async function Home() {
           </div>
         </div>
 
-        <section className="section soft" id="o-que-consultamos">
+        <section className="section soft checks-section" id="o-que-consultamos">
           <div className="container">
-            <div className="section-heading centered">
-              <span className="eyebrow">O que entra no relatório</span>
-              <h2>Tudo o que você precisa saber, em um só lugar.</h2>
-              <p className="lead">Informações que ajudam você a avaliar o veículo com mais clareza. A disponibilidade varia conforme o plano e as bases consultadas.</p>
+            <div className="checks-heading">
+              <div className="section-heading">
+                <span className="eyebrow">O que entra na Consulta Premium</span>
+                <h2>24 pontos para conhecer melhor o histórico do veículo.</h2>
+                <p className="lead">Veja os tipos de informação que podem compor o relatório. A disponibilidade de cada item varia conforme o plano e as bases consultadas.</p>
+              </div>
+              <div className="checks-count" aria-label="24 itens informativos">
+                <strong>24</strong>
+                <span>itens de<br />consulta</span>
+              </div>
             </div>
             <div className="checks-grid">
-              {checks.map(({ icon: Icon, title, text }, index) => (
+              {checks.map(({ icon: Icon, category, title, text }, index) => (
                 <article className="check" key={title}>
-                  <div className="icon"><Icon size={22} /></div>
-                  <span className="check-number">{String(index + 1).padStart(2, '0')} / CONSULTA</span>
+                  <div className="check-top">
+                    <span className="check-number">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="icon"><Icon size={19} aria-hidden="true" /></span>
+                  </div>
+                  <span className="check-category">{category}</span>
                   <h3>{title}</h3>
                   <p>{text}</p>
                 </article>
               ))}
+            </div>
+            <div className="checks-footer">
+              <p>Consulte os detalhes, valores e informações do plano completo.</p>
+              <Link className="button" href="/consultas/consulta-premium">Conhecer a Consulta Premium <ArrowRight size={16} /></Link>
             </div>
           </div>
         </section>

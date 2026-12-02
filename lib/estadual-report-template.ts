@@ -26,8 +26,8 @@ export const ESTADUAL_HTML_TEMPLATE = `
   .placa-mercosul .topo .bandeira:after{content:"";position:absolute;inset:2px 3px;background:#facc15;border-radius:50%}
   .placa-mercosul .num{font-size:22px;font-weight:700;letter-spacing:4px;text-align:center;padding:2px 0 3px;font-family:'Courier New',monospace}
   .selos{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
-  .selo-alerta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100px;min-height:100px;border:1px solid var(--vermelho-borda);border-radius:8px;background:var(--vermelho-bg);color:var(--vermelho);text-align:center;font-weight:800;font-size:9.5px;line-height:1.35;text-transform:uppercase;padding:8px}
-  .selo-alerta svg{width:26px;height:26px;fill:var(--vermelho)}
+  .selo-alerta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:118px;min-height:112px;border:1px solid #991b1b;border-radius:12px;background:linear-gradient(145deg,#dc2626,#b91c1c);color:#fff;text-align:center;font-weight:800;font-size:9.5px;line-height:1.35;text-transform:uppercase;padding:10px;box-shadow:0 5px 14px rgba(127,29,29,.16)}
+  .selo-alerta svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
   .secao{border:1px solid var(--borda);border-radius:10px;overflow:hidden;margin-bottom:10px;break-inside:auto}
   .secao>.titulo{background:var(--azul);color:#fff;font-weight:700;font-size:12.5px;padding:12px 16px;display:flex;align-items:center;gap:10px}
   .secao>.titulo svg{width:16px;height:16px;fill:#fff;flex:none}
@@ -68,12 +68,13 @@ export const ESTADUAL_HTML_TEMPLATE = `
   function campo(p){return '<div class="campo"><span class="l">'+esc(p[0])+':</span><span class="v'+(p[2]?' positivo':'')+'">'+esc(p[1]||'-')+'</span></div>'}
   function secao(titulo,corpo,icone,alerta){return '<section class="secao'+(alerta?' alerta':'')+'"><div class="titulo">'+(icone||'')+esc(titulo)+'</div><div class="corpo">'+corpo+'</div></section>'}
   var I={carro:'<svg viewBox="0 0 24 24"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11v7a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7zm2.2-1h9.6l-1-3H8.2l-1 3z"/></svg>',info:'<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 3h2v2h-2V5zm0 4h2v8h-2V9z"/></svg>',alerta:'<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>',usuario:'<svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5 0-9 3-9 6v2h18v-2c0-3-4-6-9-6z"/></svg>',dinheiro:'<svg viewBox="0 0 24 24"><path d="M3 6h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm1 2v8h16V8H4z"/></svg>'};
+  I.cadeado='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1"/></svg>';
   function render(d){
     var h=[];
     h.push('<header class="cabecalho">'+(d.logoUrl?'<div class="logo"><img src="'+esc(d.logoUrl)+'" alt="Olho no Doc"></div>':'')+
       '<div class="info"><div><b>CONSULTA Nº:</b> '+esc(d.numero||'-')+'</div><div><b>CONFIDENCIAL PARA:</b> '+esc(d.cliente||'-')+'</div><div><b>REALIZADA EM:</b> '+esc(d.realizadaEm||'-')+'</div></div>'+
       '<div class="placa-mercosul"><div class="topo"><span>MERCOSUL</span><span>BRASIL</span><span class="bandeira"></span></div><div class="num">'+esc(d.placa||'-')+'</div></div></header>');
-    if(d.selos&&d.selos.length) h.push('<div class="selos">'+d.selos.map(function(s){return '<div class="selo-alerta">'+I.alerta+'<span>'+esc(s)+'</span></div>'}).join('')+'</div>');
+    if(d.selos&&d.selos.length) h.push('<div class="selos">'+d.selos.map(function(s){return '<div class="selo-alerta">'+I.cadeado+'<span>'+esc(s)+'</span></div>'}).join('')+'</div>');
     h.push(secao('Base estadual','<div class="campos">'+d.campos.map(campo).join('')+'</div>',I.carro));
     h.push(secao('Informações de proprietário','<div class="proprietario">Proprietário Atual: '+esc(d.proprietario||'-')+'</div>',I.usuario));
     h.push(secao('Débitos do veículo','<div class="campos">'+d.debitos.map(campo).join('')+'</div>',I.dinheiro));

@@ -43,11 +43,11 @@ export const MODEL_HTML_TEMPLATE = `
   .modelo-carro svg{width:40px;height:40px;fill:var(--vermelho)}
 
   /* Alertas topo */
-  .alertas{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:12px}
-  .alerta{border:1px solid var(--vermelho-borda);background:var(--vermelho-bg);border-radius:6px;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 8px;color:var(--vermelho-escuro);font-weight:800;font-size:10.5px;text-transform:uppercase;gap:8px}
-  .alerta svg{width:24px;height:24px}
-  .alerta.atencao{background:var(--amarelo-bg);border:2px solid var(--amarelo-borda);color:#92400e}
-  .alerta.csv-selo{width:118px;min-width:118px;max-width:118px;min-height:118px;flex:0 0 118px;padding:8px;font-size:9px;line-height:1.3}
+  .alertas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+  .alerta{border:1px solid #991b1b;background:linear-gradient(145deg,#dc2626,#b91c1c);border-radius:12px;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px 12px;color:#fff;font-weight:800;font-size:10.5px;line-height:1.4;text-transform:uppercase;gap:10px;box-shadow:0 5px 14px rgba(127,29,29,.16)}
+  .alerta svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .alerta.atencao{background:#facc15;border:1px solid #ca8a04;color:#422006;box-shadow:0 5px 14px rgba(161,98,7,.14)}
+  .alerta.csv-selo{width:118px;min-width:118px;max-width:118px;min-height:118px;flex:0 0 118px;padding:10px;font-size:9px;line-height:1.3}
   .alerta.ok{background:var(--verde-bg);border-color:var(--verde-borda);color:var(--verde-escuro)}
 
   /* Seções */
@@ -255,6 +255,12 @@ export const MODEL_HTML_TEMPLATE = `
   var I = {
     carro: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11v7a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7zm2.2-1h9.6l-1-3H8.2l-1 3zM7.5 16a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm9 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></svg>',
     lupa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12zm0 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm7.7 11.3 3 3-1.4 1.4-3-3 1.4-1.4z"/></svg>',
+    gavel: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 13-7.5 7.5a2.1 2.1 0 0 1-3-3L11 10"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/></svg>',
+    siren: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18v-6a5 5 0 0 1 10 0v6"/><path d="M5 18h14"/><path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m17.66 6.34 1.41-1.41"/></svg>',
+    shieldCheck: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1"/></svg>',
+    wrench: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a5 5 0 0 0-6.6 6.6L3 18a2.1 2.1 0 0 0 3 3l5.1-5.1a5 5 0 0 0 6.6-6.6L14 13l-3-3z"/></svg>',
+    fileSearch: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h7"/><path d="M14 2v6h6"/><path d="M14 2l6 6"/><circle cx="16" cy="16" r="3"/><path d="m18.2 18.2 2.3 2.3"/></svg>',
     mapa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3l6 2 6-2v16l-6 2-6-2-6 2V5l6-2zm0 2.2L5 6.5v12.3l4-1.3V5.2zm2 0v12.3l4 1.3V6.5l-4-1.3zm6 1.3v12.3l2-.7V5.8l-2 .7z"/></svg>',
     id: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2v10h16V7H4zm2 2h5v2H6V9zm0 4h5v2H6v-2zm8-4h4v6h-4V9z"/></svg>',
     dinheiro: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm1 2v8h16V8H4zm8 1a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm0 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>',
@@ -274,7 +280,16 @@ export const MODEL_HTML_TEMPLATE = `
     seta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 16.6L13.2 12 8.6 7.4 10 6l6 6-6 6z"/></svg>',
     print: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6h1a3 3 0 0 1 3 3v5h-4v4H6v-4H2v-5a3 3 0 0 1 3-3h1zm2-4v4h8V5H8zm8 14v-4H8v4h8zm4-4v-2a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v2h2v-2h12v2h2z"/></svg>'
   };
-  var ICONES_ALERTA = { sinistro: I.triangulo, leilao: I.martelo, info: I.info, roubo: I.escudo, judicial: I.martelo };
+  var ICONES_ALERTA = { sinistro: I.siren, acidente: I.siren, leilao: I.gavel, info: I.fileSearch, roubo: I.shieldCheck, judicial: I.lock, recall: I.wrench };
+  function iconeSelo(texto) {
+    var t = String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    if (/leilao/.test(t)) return I.gavel;
+    if (/roubo|furto/.test(t)) return I.shieldCheck;
+    if (/judicial|gravame|restric/.test(t)) return I.lock;
+    if (/sinistro|acidente|avaria/.test(t)) return I.siren;
+    if (/recall/.test(t)) return I.wrench;
+    return I.fileSearch;
+  }
 
   function esc(v) { return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
   function vazio(x) {
@@ -506,10 +521,10 @@ export const MODEL_HTML_TEMPLATE = `
       var selosHtml = (d.spec.selos || []).map(function (texto) {
         var amarelo = typeof texto === 'string' && texto.indexOf('@AMARELO@') === 0;
         var label = amarelo ? texto.slice(9) : texto;
-        return '<div class="alerta' + (amarelo ? ' atencao' : '') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2 22h20L12 2zm0 7 7 12H5l7-12zm-1 4v4h2v-4h-2zm0 5h2v2h-2v-2z"/></svg><span>' + esc(label) + '</span></div>';
+        return '<div class="alerta' + (amarelo ? ' atencao' : '') + '">' + iconeSelo(label) + '<span>' + esc(label) + '</span></div>';
       }).join('');
-      if (d.spec.acidenteAvaria) selosHtml += '<div class="alerta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2 22h20L12 2zm0 7 7 12H5l7-12zm-1 4v4h2v-4h-2zm0 5h2v2h-2v-2z"/></svg><span>ALERTA DE ACIDENTE / AVARIA</span></div>';
-      if (d.spec.csv) selosHtml += '<div class="alerta atencao csv-selo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2 22h20L12 2zm0 7 7 12H5l7-12zm-1 4v4h2v-4h-2zm0 5h2v2h-2v-2z"/></svg><span>CONSTA CERTIFICADO DE SEGURANÇA VEICULAR</span></div>';
+      if (d.spec.acidenteAvaria) selosHtml += '<div class="alerta">' + I.siren + '<span>ALERTA DE ACIDENTE / AVARIA</span></div>';
+      if (d.spec.csv) selosHtml += '<div class="alerta atencao csv-selo">' + I.fileSearch + '<span>CONSTA CERTIFICADO DE SEGURANÇA VEICULAR</span></div>';
       h.push('<div class="alertas">' + selosHtml + '</div>');
     } else if (!d.spec && !vazio(d.alertas)) {
       h.push('<div class="alertas">' + d.alertas.map(function (a) {

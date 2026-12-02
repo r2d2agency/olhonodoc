@@ -34,8 +34,8 @@ export const GRAVAME_HTML_TEMPLATE = `
   .campo .l{font-weight:700;color:var(--texto);white-space:normal}
   .campo .v{color:var(--texto-2);text-align:right;overflow-wrap:anywhere}
   .status-box{display:inline-block;border:1px solid var(--verde-borda);background:var(--verde-bg);color:var(--verde-escuro);border-radius:8px;padding:12px 14px;font-weight:700}
-  .status-box.alerta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px solid var(--vermelho-borda);background:var(--vermelho-bg);color:var(--vermelho);text-align:center;width:118px;min-height:118px;padding:12px;text-transform:uppercase;font-size:11px;line-height:1.5;margin-bottom:14px}
-  .status-box.alerta svg{width:28px;height:28px;fill:var(--vermelho)}
+  .status-box.alerta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px solid #991b1b;background:linear-gradient(145deg,#dc2626,#b91c1c);color:#fff;text-align:center;width:118px;min-height:118px;padding:12px;border-radius:12px;text-transform:uppercase;font-size:11px;line-height:1.5;margin-bottom:14px;box-shadow:0 5px 14px rgba(127,29,29,.16)}
+  .status-box.alerta svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .gravame-card{border:1px solid var(--borda);border-radius:8px;background:var(--fundo-card);padding:14px;margin-bottom:12px;break-inside:avoid}
   .gravame-card h3{font-size:12px;color:var(--azul);margin-bottom:10px;text-transform:uppercase}
   .spec-validacao{display:flex;align-items:center;justify-content:center;gap:14px;margin:18px 0;padding:14px;border:1px solid var(--verde-borda);border-radius:8px;background:var(--verde-bg)}
@@ -67,7 +67,7 @@ export const GRAVAME_HTML_TEMPLATE = `
       (d.logoUrl?'<div class="logo"><img src="'+esc(d.logoUrl)+'" alt="Olho no Doc"></div>':'')+
       '<div class="info"><div><b>CONSULTA Nº:</b> '+esc(d.numero||'-')+'</div><div><b>CONFIDENCIAL PARA:</b> '+esc(d.cliente||'-')+'</div><div><b>REALIZADA EM:</b> '+esc(d.realizadaEm||'-')+'</div><div><b>Chassi:</b> '+esc(d.veiculo.chassi)+' &nbsp; <b>Renavam:</b> '+esc(d.veiculo.renavam)+'</div></div>'+
       '<div class="placa-mercosul"><div class="topo"><span>MERCOSUL</span><span>BRASIL</span><span class="bandeira"></span></div><div class="num">'+esc(d.veiculo.placa||'-')+'</div></div></header>');
-    if(d.consta) h.push('<div class="status-box alerta"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg><span>RESTRIÇÃO<br>JUDICIAL!</span></div>');
+    if(d.consta) h.push('<div class="status-box alerta"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1"/></svg><span>RESTRIÇÃO<br>JUDICIAL!</span></div>');
     var g='';
     d.gravames.forEach(function(item,i){
       g+='<div class="gravame-card"><h3>Registro '+(i+1)+'</h3><div class="campos">'+item.map(function(p){return campo(p[0],p[1])}).join('')+'</div></div>';
