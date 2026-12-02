@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, Bell, CarFront, Check, ChevronRight, CircleHelp, Clock3, CreditCard, FileText, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, Bell, CarFront, Check, ChevronRight, CircleHelp, Clock3, CreditCard, FileText, Menu, ShieldCheck, Sparkles, X } from 'lucide-react';
 import type { CatalogProduct } from '@/lib/catalog';
 import { readJson } from '@/lib/client-response';
 import AccountOverview from './account-overview';
@@ -26,6 +26,7 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
   const [aggregate, setAggregate] = useState<Record<string, unknown> | null>(null); const [aggregateLoading, setAggregateLoading] = useState(Boolean(initialPlate)); const [aggregateError, setAggregateError] = useState('');
   const [consultationModalOpen, setConsultationModalOpen] = useState(false);
   const [checkoutProductSlug, setCheckoutProductSlug] = useState('');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const aggregateRequestId = useRef(0);
   const firstName = name.trim().split(/\s+/)[0] || 'Cliente';
   function updatePlateDraft(value: string) {
@@ -144,11 +145,14 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
     <div className="customer-layout">
       <aside className="customer-sidebar">
         <Link href="/" className="customer-brand"><img src="/logo-olho-no-doc.png" alt="Olho no Doc" style={{height:64,width:"auto",objectFit:"contain"}}/></Link>
+        <button type="button" className="customer-mobile-menu-button" aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+          {mobileMenuOpen ? <X size={20}/> : <Menu size={20}/>}
+        </button>
         <div className="customer-profile"><span className="customer-avatar">{firstName.slice(0, 1).toUpperCase()}</span><div><strong>{firstName}</strong><small>Área do cliente</small></div></div>
-        <nav aria-label="Menu da área do cliente" className="customer-nav">
-          <button className={tab === 'inicio' ? 'active' : ''} onClick={() => setTab('inicio')}><Sparkles size={17}/> Visão geral</button>
-          <button className={tab === 'veiculos' ? 'active' : ''} onClick={() => setTab('veiculos')}><CarFront size={17}/> Meus veículos</button>
-          <button className={tab === 'consultas' ? 'active' : ''} onClick={() => setTab('consultas')}><FileText size={17}/> Minhas consultas</button><button className={tab === 'pagamentos' ? 'active' : ''} onClick={() => setTab('pagamentos')}><CreditCard size={17}/> Pagamentos</button><button className={tab === 'perfil' ? 'active' : ''} onClick={() => setTab('perfil')}><ShieldCheck size={17}/> Meu cadastro</button>
+        <nav aria-label="Menu da área do cliente" className={`customer-nav${mobileMenuOpen ? ' is-open' : ''}`}>
+          <button className={tab === 'inicio' ? 'active' : ''} onClick={() => { setTab('inicio'); setMobileMenuOpen(false); }}><Sparkles size={17}/> Visão geral</button>
+          <button className={tab === 'veiculos' ? 'active' : ''} onClick={() => { setTab('veiculos'); setMobileMenuOpen(false); }}><CarFront size={17}/> Meus veículos</button>
+          <button className={tab === 'consultas' ? 'active' : ''} onClick={() => { setTab('consultas'); setMobileMenuOpen(false); }}><FileText size={17}/> Minhas consultas</button><button className={tab === 'pagamentos' ? 'active' : ''} onClick={() => { setTab('pagamentos'); setMobileMenuOpen(false); }}><CreditCard size={17}/> Pagamentos</button><button className={tab === 'perfil' ? 'active' : ''} onClick={() => { setTab('perfil'); setMobileMenuOpen(false); }}><ShieldCheck size={17}/> Meu cadastro</button>
         </nav>
         <div className="customer-sidebar-bottom"><button className="customer-logout-button" onClick={logout}>Sair da conta</button><div className="customer-help"><CircleHelp size={18}/><strong>Precisa de ajuda?</strong><p>Estamos aqui para ajudar você.</p><Link href="/contato">Fale com a gente <ArrowRight size={14}/></Link></div><Link href="/" className="customer-back">Voltar ao site <ChevronRight size={15}/></Link></div>
       </aside>

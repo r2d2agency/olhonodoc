@@ -4,6 +4,7 @@ import { companyAction, getCompanySettings, requestCompany, requestCompanyDetail
 import { renderReportForProduct } from '@/lib/report-renderer';
 import { completeOrder } from '@/lib/order-lifecycle';
 import { sendQueryCompleted, sendQueryInAnalysis, sendQueryProcessing } from '@/lib/email';
+import { initializeCompanyResponseBaseline } from '@/lib/company-response-monitor';
 
 const supported = new Set<CompanyProduct>(['conferi-agregados', 'conferi-auto-veiculo', 'conferi-auto-pericia-gold', 'conferi-bin', 'conferi-estadual', 'conferi-crlv', 'conferi-gravame']);
 export const MAX_ATTEMPTS = 3;
@@ -80,6 +81,8 @@ export async function submitOrderToCompany(orderId: string) {
   const query = existing || await prisma.vehicleQuery.create({ data: { orderId, normalizedPlate, requestParams, provider: 'company-conferi', providerProduct, environment: config.environment, companyStatus: CompanyQueryStatus.SUBMITTED, requestSentAt: new Date() } });
   try {
     const detailed = await requestCompanyDetailed(providerProduct as CompanyProduct, config.environment, { usuario: config.usuario, senha: config.senha }, requestParams, order.product.providerEndpointKey);
+    try { await initializeCompanyResponseBaseline(providerProduct, detailed.data); }
+    catch (error) { console.error('[company-query] não foi possível inicializar monitoramento do JSON:', error); }
     const result = companyAction(detailed.data);
     const notifyTarget = await loadNotifyTarget(orderId);
     const rendered = await renderReportPdf(providerProduct, detailed.data, normalizedPlate, result.status, detailed.data.solicitacao?.mensagem || '', notifyTarget?.name);
@@ -146,6 +149,8 @@ async function refetchByCodigo(existing: { id: string; orderId: string; normaliz
     : { placa: existing.normalizedPlate };
   try {
     const response = await requestCompany(existing.providerProduct as CompanyProduct, config.environment, { usuario: config.usuario, senha: config.senha }, { ...savedParams, codigo_consulta: existing.codigoConsulta || '' }, order?.product?.providerEndpointKey);
+    try { await initializeCompanyResponseBaseline(existing.providerProduct || '', response); }
+    catch (error) { console.error('[company-query] não foi possível inicializar monitoramento do JSON (refresh):', error); }
     const result = companyAction(response);
     const notifyTarget = await loadNotifyTarget(existing.orderId);
     const rendered = await renderReportPdf(existing.providerProduct || '', response, existing.normalizedPlate, result.status, response.solicitacao?.mensagem || '', notifyTarget?.name);

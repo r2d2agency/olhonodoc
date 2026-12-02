@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
+import { findUnexpectedCompanyResponseFields, getCompanyResponseBaseline } from '@/lib/company-response-monitor';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +26,8 @@ export async function GET(request: Request) {
     // O PDF fica de fora da listagem: ele é baixado sob demanda por
     // /api/admin/queries/[id]/pdf e serializar os bytes aqui engordaria a
     // resposta sem necessidade.
-    const queries = await prisma.vehicleQuery.findMany({
+    const [queries, baseline] = await Promise.all([
+      prisma.vehicleQuery.findMany({
       where,
       select: {
         id: true,
@@ -50,7 +52,12 @@ export async function GET(request: Request) {
       },
       orderBy: { queriedAt: 'desc' },
       take: 200,
-    });
-    return NextResponse.json({ data: queries });
+      }),
+      getCompanyResponseBaseline(),
+    ]);
+    return NextResponse.json({ monitoringBaselineAt: baseline.initializedAt, data: queries.map(query => ({
+      ...query,
+      extraFields: findUnexpectedCompanyResponseFields(query.providerProduct, query.report, baseline),
+    })) });
   } catch (error) { console.error('Admin query list failed', error); return NextResponse.json({ error: 'Não foi possível carregar as consultas.' }, { status: 500 }); }
 }

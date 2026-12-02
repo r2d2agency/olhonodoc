@@ -19,6 +19,7 @@ type AdminQuery = {
   attempts?: number;
   lastError?: string | null;
   report?: Record<string, any> | null;
+  extraFields?: string[];
   reportPdfGeneratedAt?: string | null;
   order: { id: string; plate: string; status: string; createdAt: string; product: { name: string }; customer: { name: string | null; email: string | null } | null };
 };
@@ -54,8 +55,27 @@ function awaitingWebhook(query: AdminQuery) {
   return !query.companyStatus || query.companyStatus === 'SUBMITTED' || query.companyStatus === 'PROCESSING';
 }
 
+function extraFieldValue(report: AdminQuery['report'], path: string) {
+  const segments = path.replace(/\[\]/g, '').split('.');
+  let values: unknown[] = [report];
+  for (const segment of segments) {
+    values = values.flatMap(value => {
+      const items = Array.isArray(value) ? value : [value];
+      return items.filter(item => item && typeof item === 'object' && segment in item)
+        .map(item => (item as Record<string, unknown>)[segment]);
+    });
+  }
+  try {
+    const value = values.length === 1 ? values[0] : values;
+    return truncate(JSON.stringify(value) || '', 240) || '—';
+  } catch {
+    return 'Valor não disponível';
+  }
+}
+
 export default function AdminQueriesPage() {
   const [queries, setQueries] = useState<AdminQuery[]>([]);
+  const [monitoringBaselineAt, setMonitoringBaselineAt] = useState('');
   const [plate, setPlate] = useState('');
   const [product, setProduct] = useState('');
   const [status, setStatus] = useState('');
@@ -71,6 +91,7 @@ export default function AdminQueriesPage() {
 const [regenerating, setRegenerating] = useState(false);
   const [generatingPdf, setGeneratingPdf] = useState('');
   const [regenMessage, setRegenMessage] = useState('');
+  const [extraFieldsOnly, setExtraFieldsOnly] = useState(false);
 
   async function load() {
     setLoading(true); setError('');
@@ -88,12 +109,22 @@ const [regenerating, setRegenerating] = useState(false);
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error || 'Não foi possível carregar consultas');
       setQueries(body.data);
+      setMonitoringBaselineAt(body.monitoringBaselineAt || '');
     } catch (e) { setError(e instanceof Error ? e.message : 'Falha ao carregar'); }
     finally { setLoading(false); }
   }
 
   useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   function search(event: FormEvent) { event.preventDefault(); void load(); }
+  const displayedQueries = extraFieldsOnly ? queries.filter(query => query.extraFields?.length) : queries;
+  const flaggedQueries = queries.filter(query => query.extraFields?.length);
+  const fieldFrequency = new Map<string, number>();
+  for (const query of flaggedQueries) {
+    for (const field of query.extraFields || []) {
+      const key = JSON.stringify([query.providerProduct || 'Produto não identificado', field]);
+      fieldFrequency.set(key, (fieldFrequency.get(key) || 0) + 1);
+    }
+  }
 
   async function regeneratePdfs() {
     setRegenerating(true); setRegenMessage('');
@@ -180,7 +211,7 @@ const [regenerating, setRegenerating] = useState(false);
         <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} aria-label="Data inicial" title="Data inicial" style={{ maxWidth: 170 }} />
         <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} aria-label="Data final" title="Data final" style={{ maxWidth: 170 }} />
         <button className="admin-secondary-button" onClick={() => void load()}>Aplicar filtros</button>
-        <button className="admin-secondary-button" onClick={() => { setPlate(''); setProduct(''); setStatus(''); setEnvironment(''); setSent(''); setReceived(''); setDateFrom(''); setDateTo(''); setQueries([]); }}>Limpar</button>
+        <button className="admin-secondary-button" onClick={() => { setPlate(''); setProduct(''); setStatus(''); setEnvironment(''); setSent(''); setReceived(''); setDateFrom(''); setDateTo(''); setQueries([]); setExtraFieldsOnly(false); }}>Limpar</button>
       </div>
     </section>
 
@@ -188,7 +219,18 @@ const [regenerating, setRegenerating] = useState(false);
       <span>Registros encontrados: <strong>{queries.length}</strong></span>
       <span>Aguardando webhook: <strong>{queries.filter(awaitingWebhook).length}</strong></span>
       <span>PDF gerado: <strong>{queries.filter(item => item.reportPdfGeneratedAt).length}</strong></span>
+      <button className={`admin-secondary-button${extraFieldsOnly ? ' active' : ''}`} type="button" onClick={() => setExtraFieldsOnly(!extraFieldsOnly)}>
+        Campos novos: <strong>{flaggedQueries.length}</strong>
+      </button>
     </div>
+    {fieldFrequency.size > 0 && <section className="admin-panel-card company-extra-field-summary">
+      <strong>Informações novas detectadas nas consultas listadas</strong>
+      <p>Comparação com o formato histórico de cada produto, definido em {brDateTime(monitoringBaselineAt) || '—'}. A frequência considera até 200 consultas carregadas, respeitando os filtros atuais.</p>
+      <div>{[...fieldFrequency.entries()].sort((a, b) => b[1] - a[1]).map(([key, count]) => {
+          const [providerProduct, field] = JSON.parse(key) as [string, string];
+        return <span key={key}><b>{providerProduct}</b> · <code>{field}</code> <strong>{count} consulta(s)</strong></span>;
+      })}</div>
+    </section>}
 
     {error && <div className="admin-cms-message error">{error}</div>}
 
@@ -207,8 +249,8 @@ const [regenerating, setRegenerating] = useState(false);
           </tr>
         </thead>
         <tbody>
-          {!loading && queries.map(query => <QueryRow key={query.id} query={query} onOpen={() => setSelected(query)} />)}
-          {!loading && queries.length === 0 && <tr><td colSpan={8}>Nenhuma consulta encontrada.</td></tr>}
+          {!loading && displayedQueries.map(query => <QueryRow key={query.id} query={query} onOpen={() => setSelected(query)} />)}
+          {!loading && displayedQueries.length === 0 && <tr><td colSpan={8}>{extraFieldsOnly ? 'Nenhuma consulta com campos novos nos resultados carregados.' : 'Nenhuma consulta encontrada.'}</td></tr>}
           {loading && <tr><td colSpan={8}>Carregando consultas…</td></tr>}
         </tbody>
       </table>
@@ -245,6 +287,7 @@ function QueryRow({ query, onOpen }: { query: AdminQuery; onOpen: () => void }) 
     </td>
     <td>
       <span className={`admin-order-status ${statusKey}`}>{label}</span>
+      {query.extraFields?.length ? <small className="company-extra-field-badge">⚠ {query.extraFields.length} campo(s) novo(s)</small> : null}
       <small>Ação {query.providerAction ?? '—'} · {query.attempts ?? 0} tentativa(s)</small>
       {awaitingWebhook(query) && <small className="query-waiting-text">Aguardando webhook da Company</small>}
       {query.lastError && <small className="query-error-text" title={query.lastError}>{truncate(query.lastError, 60)}</small>}
@@ -309,6 +352,12 @@ function QueryDetailModal({ query, dispatching, generatingPdf, onClose, onDispat
         <h3>Erro completo</h3>
         <pre>{query.lastError}</pre>
       </div>}
+
+      {query.extraFields?.length ? <section className="query-modal-error company-extra-field-alert">
+        <h3>⚠ Informações adicionais da Company</h3>
+        <p>Estes caminhos não aparecem no formato histórico deste produto. A resposta integral foi preservada e a consulta foi processada normalmente.</p>
+        <ul>{query.extraFields.map(field => <li key={field}><code>{field}</code><span>{extraFieldValue(query.report, field)}</span></li>)}</ul>
+      </section> : null}
 
       <div className="query-modal-error">
         <h3>Resposta da Company (JSON)</h3>
