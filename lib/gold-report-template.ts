@@ -786,13 +786,14 @@ export const MODEL_HTML_TEMPLATE = `
         ? 'CONSTA COMERCIALIZAÇÃO PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS'
         : 'NÃO CONSTA COMERCIALIZAÇÃO PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS';
       var comercializacaoMensagem = d.comercializacao && d.comercializacao.texto ? d.comercializacao.texto : 'Não informado';
-      h.push(secao("martelo", "Informações de leilão",
+      h.push(secao("martelo", "Leilão",
         '<div class="spec-status-grid" style="margin-bottom:12px">' +
         bandeira('Leilão', s.leiloes.length
           ? (s.leilaoResposta || 'Consta oferta em leilão')
           : (s.leilaoResposta || 'NÃO CONSTA OFERTA EM LEILÃO PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS'), s.leiloes.length > 0) +
-        '</div>' +
-        (s.leiloes.length ? '<div class="spec-leiloes">' + s.leiloes.map(function (l) {
+        '</div>'));
+      if (s.leiloes.length) h.push(secao("carro", "Dados dos veículos identificados em leilão",
+        '<div class="spec-leiloes">' + s.leiloes.map(function (l) {
           var leiloeiro = /^NC$/i.test(l.leiloeiro) ? 'N/C' : l.leiloeiro;
           var camposLeilao = [
             ['Placa', l.placa], ['Data do leilão', l.dataLeilao], ['Condição do veículo', l.condicao],
@@ -806,8 +807,7 @@ export const MODEL_HTML_TEMPLATE = `
             var valor = campo[1];
             return '<div class="spec-leilao-item"><b>' + esc(campo[0]) + '</b><div class="spec-leilao-value">' + esc(valor == null || String(valor).trim() === '' ? 'Não informado' : valor) + '</div></div>';
           }).join('') + '</div></div>';
-        }).join('') + '</div>' : '') +
-        ''));
+        }).join('') + '</div>'));
       h.push(secao("carrinho", "Informações para comercialização",
         '<div class="spec-status-grid" style="margin-top:12px">' +
         compactStatusCard('Evento corporativo / remarketing automotivo', eventoCorporativoTexto, s.eventoCorporativo.consta) +
