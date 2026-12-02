@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { ArrowDownToLine, ArrowRight, Check, ChevronDown, Clock3, FileText, LoaderCircle, Receipt, RefreshCw, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, ArrowRight, Check, ChevronDown, Clock3, CreditCard, Eye, FileText, LoaderCircle, Receipt, RefreshCw, Trash2 } from 'lucide-react';
 import type { AccountQuery } from './portal';
 
 export const ANALYSIS_THRESHOLD_MS = 15 * 60 * 1000;
@@ -123,9 +123,32 @@ export default function QueriesTab({ queries, loading, onReload, onNewQuery }: {
                   <strong className="customer-query-plate">{item.plate}</strong>
                   <time className="customer-query-date" dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</time>
                   <span className="customer-query-code" title={`Código da consulta: ${queryCode}`}>Cód. {queryCode}</span>
-                  <button className="customer-query-details-toggle" type="button" aria-expanded={expanded} onClick={() => setDetailsId(expanded ? '' : item.id)}>
-                    {expanded ? 'Ocultar detalhes' : 'Ver detalhes'} <ChevronDown size={15} className={expanded ? 'is-expanded' : ''} />
-                  </button>
+                  {completed ? (
+                    <div className="customer-query-report-actions">
+                      <button className="customer-query-icon-action" type="button" aria-label={`Visualizar relatório da consulta ${queryCode}`} title="Visualizar consulta" onClick={() => setViewingId(item.id)}>
+                        <Eye size={17} />
+                      </button>
+                      <a className="customer-query-icon-action" aria-label={`Baixar PDF da consulta ${queryCode}`} title="Baixar PDF" href={`/api/account/queries/${encodeURIComponent(item.id)}/pdf`}>
+                        <ArrowDownToLine size={17} />
+                      </a>
+                    </div>
+                  ) : pending ? (
+                    <div className="customer-query-row-actions">
+                      <Link
+                        className="customer-query-pay-now"
+                        href={`/minha-conta?checkout=1&produto=${encodeURIComponent(item.product.slug)}&placa=${encodeURIComponent(item.plate)}`}
+                      >
+                        <CreditCard size={14} /> Pagar agora
+                      </Link>
+                      <button className="customer-query-details-toggle" type="button" aria-expanded={expanded} onClick={() => setDetailsId(expanded ? '' : item.id)}>
+                        {expanded ? 'Ocultar detalhes' : 'Ver detalhes'} <ChevronDown size={15} className={expanded ? 'is-expanded' : ''} />
+                      </button>
+                    </div>
+                  ) : (
+                    <button className="customer-query-details-toggle" type="button" aria-expanded={expanded} onClick={() => setDetailsId(expanded ? '' : item.id)}>
+                      {expanded ? 'Ocultar detalhes' : 'Ver detalhes'} <ChevronDown size={15} className={expanded ? 'is-expanded' : ''} />
+                    </button>
+                  )}
                 </div>
                 {(processing || pending) && <div className={`customer-query-processing-notice${pending ? ' is-pending' : ''}`}><Clock3 size={18}/><div><strong>{pending ? 'Pedido aguardando pagamento' : 'Sua consulta está sendo preparada'}</strong><span>{pending ? 'Assim que o pagamento for confirmado, iniciaremos o processamento. Avisaremos você por e-mail quando o relatório estiver disponível.' : 'Não precisa ficar nesta página. Avisaremos você por e-mail assim que o relatório estiver disponível.'}</span></div></div>}
                 {expanded && <div className="customer-query-details">

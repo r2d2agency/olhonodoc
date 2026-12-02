@@ -582,7 +582,7 @@ export const MODEL_HTML_TEMPLATE = `
       }).join('') + '</div>'));
 
       // 9 + 10
-      h.push(secao("mapa", "Base estadual (Cortesia)", s.estadualIndisponivel ? '<div class="v"><b>' + esc(s.estadualIndisponivel) + '</b></div>' : campos(s.baseEstadual) +
+      h.push(secao("mapa", "Dados atuais do veículo", s.estadualIndisponivel ? '<div class="v"><b>' + esc(s.estadualIndisponivel) + '</b></div>' : campos(s.baseEstadual) +
         (s.proprietario ? '<div class="bloco" style="margin-top:12px"><div class="l">Proprietário Atual</div><div class="v">' + esc(s.proprietario) + '</div></div>' : ''), { classe: 'spec-2col' }));
 
       // 11

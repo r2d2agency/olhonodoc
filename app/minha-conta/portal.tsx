@@ -41,7 +41,7 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
   async function saveProfile(event: React.FormEvent) { event.preventDefault(); setProfileError(''); setProfileMessage(''); const response = await fetch('/api/account/profile', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(profile) }); const body = await readJson(response); if (!response.ok) setProfileError(body.error || 'Não foi possível salvar.'); else { setProfile(body.data); setProfileMessage('Dados atualizados.'); } }
   async function changePassword(event: React.FormEvent) { event.preventDefault(); setPasswordError(''); setPasswordMessage(''); const response = await fetch('/api/account/change-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(passwords) }); const body = await readJson(response); if (!response.ok) setPasswordError(body.error || 'Não foi possível alterar a senha.'); else { setPasswordMessage(body.data.message); setPasswords({ currentPassword: '', newPassword: '' }); } }
   async function logout() { await fetch('/api/auth/logout', { method: 'POST' }); window.location.href = '/login'; }
-  async function reloadQueries() { setQueriesLoading(true); try { const response = await fetch('/api/account/queries'); const body = await readJson(response); setQueries(body.data || []); } catch { setQueries([]); } finally { setQueriesLoading(false); } }
+  const reloadQueries = useCallback(async () => { setQueriesLoading(true); try { const response = await fetch('/api/account/queries'); const body = await readJson(response); setQueries(body.data || []); } catch { setQueries([]); } finally { setQueriesLoading(false); } }, []);
   function showPaymentConfirmation() {
     setConsultationModalOpen(false);
     setCheckoutProductSlug('');
@@ -52,7 +52,8 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
   const closeConsultationModal = useCallback(() => {
     setConsultationModalOpen(false);
     setCheckoutProductSlug('');
-  }, []);
+    void reloadQueries();
+  }, [reloadQueries]);
   // Volta do checkout com pedido confirmado: recarrega e abre "Minhas consultas" para o cliente ver o status.
   useEffect(() => {
     if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('pedido') === 'confirmado') {
@@ -61,7 +62,7 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
       void reloadQueries();
       window.history.replaceState(null, '', '/minha-conta');
     }
-  }, []);
+  }, [reloadQueries]);
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
@@ -79,7 +80,7 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
     url.searchParams.delete('produto');
     window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
   }, [initialPlate, initialCheckoutProduct]);
-  useEffect(() => { void reloadQueries(); }, [email]);
+  useEffect(() => { void reloadQueries(); }, [email, reloadQueries]);
   const vehicleCount = new Set(queries.map((query) => query.plate)).size;
   async function loadAggregates(normalized: string) {
     const requestId = ++aggregateRequestId.current;
@@ -159,7 +160,7 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
           <section className="customer-welcome"><div><span className="customer-eyebrow">SEU ESPAÇO, SUAS DECISÕES</span><h1>Olá, {firstName}<span>.</span></h1><p>Escolha uma placa e a consulta certa para decidir com mais segurança.</p></div><div className="customer-welcome-art"><div className="customer-orbit orbit-one"/><div className="customer-orbit orbit-two"/><CarFront size={48}/><span>OD</span></div></section>
           <div className="customer-status-strip"><div className="customer-status-icon"><Clock3 size={19}/></div><div><strong>{queries.length ? `${queries.length} consulta(s) no seu histórico` : 'Seu histórico começa aqui'}</strong><p>{queries.length ? `${vehicleCount} veículo(s) acompanhado(s) na sua conta.` : 'Assim que você fizer uma consulta, o andamento e o relatório aparecerão nesta área.'}</p></div><span className="customer-status-pill">Tudo em dia</span></div>
           <section className="customer-step-card customer-start-card step-current"><div className="customer-step-badge">1</div><div className="customer-step-heading"><span className="customer-eyebrow">ETAPA 1 · VEÍCULO</span><h2>Qual carro você está avaliando?</h2><p>Informe a placa para carregar os dados básicos do veículo.</p></div>{plate && (aggregateLoading || aggregateError || aggregate || plateSearchComplete) && <div className="customer-aggregate-banner">{aggregateLoading ? <><Clock3 size={18}/> Buscando os dados básicos da placa {plate}…</> : aggregateError ? <><CircleHelp size={18}/> {aggregateError}</> : aggregate ? <><CarFront size={18}/><div><strong>Veículo encontrado</strong><strong>{String(aggregate.marca || 'Marca não informada')} {String(aggregate.modelo || '')}</strong><div className="customer-aggregate-details">{[['Placa', 'placa'], ['Ano modelo', 'anoModelo'], ['Ano fabricação', 'anoFabricacao'], ['Cor', 'cor'], ['Combustível', 'combustivel'], ['Situação', 'situacao'], ['UF', 'Uf'], ['Município', 'municipio'], ['Chassi', 'chassi']].map(([label, key]) => <span key={key}><small>{label}</small><b>{String(aggregate[key] || 'Não informado')}</b></span>)}</div></div><Check size={18}/></> : <><Clock3 size={18}/> Não encontramos dados agregados para esta placa.</>}</div>}
-            <form className="customer-plate-form" onSubmit={submitPlate}><label htmlFor="customer-plate">Placa do veículo</label><div className="customer-plate-row"><div className="customer-plate-input"><span>BR</span><input id="customer-plate" value={plate} onChange={(event) => updatePlateDraft(event.target.value)} placeholder="ABC1D23" maxLength={7} autoComplete="off" disabled={plateSearchComplete || aggregateLoading} aria-invalid={Boolean(plateError)} aria-describedby={plateError ? 'customer-plate-error' : undefined}/></div>{plateSearchComplete ? <><button className="customer-primary-button" type="button" onClick={() => setConsultationModalOpen(true)}>Selecionar tipo de consulta <ArrowRight size={17}/></button><button className="customer-secondary-button" type="button" onClick={startNewQuery}>Nova consulta</button></> : <button className="customer-primary-button" type="submit" disabled={aggregateLoading}>Consultar <ArrowRight size={17}/></button>}</div>{plateError && <p id="customer-plate-error" className="customer-inline-error" role="alert">{plateError}</p>}</form>
+            <form className="customer-plate-form" onSubmit={submitPlate}><label htmlFor="customer-plate">Placa do veículo</label><div className="customer-plate-row"><div className="customer-plate-input"><span>BR</span><input id="customer-plate" value={plate} onChange={(event) => updatePlateDraft(event.target.value)} placeholder="ABC1D23" maxLength={7} autoComplete="off" disabled={plateSearchComplete || aggregateLoading} aria-invalid={Boolean(plateError)} aria-describedby={plateError ? 'customer-plate-error' : undefined}/></div>{plateSearchComplete ? <><button className="customer-primary-button" type="button" onClick={() => setConsultationModalOpen(true)}>Selecionar tipo de consulta <ArrowRight size={17}/></button><button className="customer-secondary-button customer-new-query-button" type="button" onClick={startNewQuery}>Nova consulta</button></> : <button className="customer-primary-button" type="submit" disabled={aggregateLoading}>Consultar <ArrowRight size={17}/></button>}</div>{plateError && <p id="customer-plate-error" className="customer-inline-error" role="alert">{plateError}</p>}</form>
           </section>
         </>}
 

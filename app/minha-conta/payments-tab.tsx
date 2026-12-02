@@ -1,14 +1,15 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, ChevronDown, Clock3, CreditCard, LoaderCircle, QrCode, Receipt, RefreshCw } from 'lucide-react';
 import { readJson } from '@/lib/client-response';
 
 type Payment = {
-  id: string; provider: string; method: string | null; status: string;
+  id: string; provider: string; method: string | null; status: string; checkoutRequired: boolean;
   amountCents: number; installments: number | null; attempts: number;
   externalId: string | null; createdAt: string; updatedAt: string;
-  order: { id: string; plate: string; status: string; createdAt: string; product: { name: string } };
+  order: { id: string; plate: string; status: string; createdAt: string; product: { name: string; slug: string } };
   events: { externalEventId: string; eventType: string | null; status: string; createdAt: string; processedAt: string | null }[];
 };
 
@@ -71,9 +72,10 @@ export default function PaymentsTab() {
               <div className="customer-payment-card-main">
                 <span className={`customer-payment-method-icon is-${tone}`}>{methodIcon(p.method)}</span>
                 <div className="customer-payment-description">
-                  <span className="customer-payment-method">{methodLabel[p.method || ''] || 'Pagamento'} <i>·</i> {p.provider}</span>
+                  <span className="customer-payment-method">{p.checkoutRequired ? 'Pedido aguardando pagamento' : `${methodLabel[p.method || ''] || 'Pagamento'} · ${p.provider}`}</span>
                   <h2>{p.order.product.name} <span>— {p.order.plate}</span></h2>
                   <small>Pedido {p.order.id.slice(-8).toUpperCase()} <i>·</i> {new Date(p.createdAt).toLocaleString('pt-BR')}</small>
+                  {p.checkoutRequired && <Link className="customer-payment-pay-now customer-primary-button" href={`/minha-conta?checkout=1&produto=${encodeURIComponent(p.order.product.slug)}&placa=${encodeURIComponent(p.order.plate)}`}><CreditCard size={14}/> Pagar agora</Link>}
                 </div>
                 <div className="customer-payment-value"><strong>{(p.amountCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong>{p.installments && p.installments > 1 && <small>{p.installments} parcelas</small>}</div>
                 <span className={`customer-payment-status is-${tone}`}>{statusLabel[p.status] || p.status}</span>

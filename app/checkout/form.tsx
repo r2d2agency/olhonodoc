@@ -20,6 +20,7 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
   const [phone, setPhone] = useState('');
   const [chassi, setChassi] = useState('');
   const [error, setError] = useState('');
+  const [startError, setStartError] = useState('');
   const [order, setOrder] = useState<{ orderId: string; amountCents: number | null; subtotalCents: number; discountCents: number; totalCents: number; couponCode: string | null } | null>(null);
   const orderAmountCents = order ? (order.totalCents ?? order.amountCents ?? 0) : 0;
   const [loading, setLoading] = useState(false);
@@ -64,6 +65,22 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
   useEffect(() => {
     fetch('/api/account/profile').then(r => r.json()).then(body => { if (body.data) { setCpf(body.data.cpf || ''); setPhone(body.data.phone || ''); setPayerEmail(body.data.email || ''); const a = body.data; setAddress({ postalCode: a.postalCode || '', street: a.street || '', number: a.number || '', complement: a.complement || '', neighborhood: a.neighborhood || '', city: a.city || '', state: a.state || '' }); } }).catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/checkout/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ productSlug: product.slug, plate }),
+    }).then(async response => {
+      const body = await readJson(response);
+      if (!response.ok) throw new Error(body.error || 'Não foi possível registrar o pedido pendente.');
+      if (active) setStartError('');
+    }).catch(error => {
+      if (active) setStartError(error instanceof Error ? error.message : 'Não foi possível registrar o pedido pendente.');
+    });
+    return () => { active = false; };
+  }, [product.slug, plate]);
 
   useEffect(() => {
     if (!plate) return;
@@ -111,6 +128,7 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
       const response = await fetch('/api/checkout/prepare', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ productSlug: product.slug, plate, chassi: chassi || undefined, cpf, phone, address, couponCode: coupon ? coupon.code : '', legalConsentAccepted }) });
       const body = await readJson(response);
       if (!response.ok) throw new Error(body.error);
+      setStartError('');
       setOrder(body.data);
       // Total zerado (cupom 100%): confirma o pedido na hora, sem tela de pagamento.
       if ((body.data.totalCents ?? body.data.amountCents ?? 0) <= 0) { setPreferredMethod('card'); await pay(body.data.orderId); return; }
@@ -199,6 +217,7 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
       <span className="eyebrow">SEUS DADOS</span>
       <h1>Preencha seus dados para pagar.</h1>
       <p>{`Você escolheu ${product.name} para a placa ${plate}. Preencha e confirme para ir ao pagamento.`}</p>
+      {startError && <p className="form-error" role="alert">{startError}</p>}
 
       <form onSubmit={submit}>
         <div className="checkout-section">

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ArrowRight, CarFront, ChevronDown, ChevronUp, Search } from 'lucide-react';
+import { ArrowDownToLine, ArrowRight, CarFront, ChevronDown, ChevronUp, Eye, FileText, Search } from 'lucide-react';
 import type { AccountQuery } from './portal';
 
 type Vehicle = {
@@ -27,6 +27,7 @@ function aggValue(report: Record<string, any> | null | undefined, key: string) {
 export default function VehiclesTab({ queries, onNewQuery }: { queries: AccountQuery[]; onNewQuery: () => void }) {
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<string | null>(null);
+  const [viewingId, setViewingId] = useState('');
 
   const vehicles = useMemo<Vehicle[]>(() => {
     const map = new Map<string, Vehicle>();
@@ -95,10 +96,44 @@ export default function VehiclesTab({ queries, onNewQuery }: { queries: AccountQ
           <p><small>CHASSI</small><strong style={{ overflowWrap: 'anywhere' }}>{v.chassis || '—'}</strong></p>
           <p><small>CONSULTAS DESTA PLACA</small><strong>{v.consultas.length}</strong></p>
           <div className="customer-vehicle-queries">
-            {v.consultas.map(q => <div key={q.id}><span>{q.product.name}</span><small>{new Date(q.createdAt).toLocaleString('pt-BR')}</small><span className={`customer-query-status ${(q.query?.companyStatus || q.status).toLowerCase()}`}>{q.query?.companyStatus || q.status}</span></div>)}
+            {v.consultas.map(q => {
+              const available = q.query?.companyStatus === 'COMPLETED' && Boolean(q.query.reportPdfGeneratedAt);
+              const queryCode = q.query?.codigoConsulta || q.id;
+              return <div className="customer-vehicle-query-item" key={q.id}>
+                <div className="customer-vehicle-query-info">
+                  <span>{q.product.name}</span>
+                  <small>{new Date(q.createdAt).toLocaleString('pt-BR')}</small>
+                  <span className={`customer-query-status ${available ? 'completed' : (q.query?.companyStatus || q.status).toLowerCase()}`}>{available ? 'Disponível' : q.query?.companyStatus || q.status}</span>
+                </div>
+                {available && <div className="customer-query-report-actions">
+                  <button className="customer-query-icon-action" type="button" aria-label={`Visualizar relatório da consulta ${queryCode}`} title="Visualizar consulta" onClick={() => setViewingId(q.id)}>
+                    <Eye size={16} />
+                  </button>
+                  <a className="customer-query-icon-action" aria-label={`Baixar PDF da consulta ${queryCode}`} title="Baixar PDF" href={`/api/account/queries/${encodeURIComponent(q.id)}/pdf`}>
+                    <ArrowDownToLine size={16} />
+                  </a>
+                </div>}
+              </div>;
+            })}
           </div>
         </div>}
       </article>)}
     </div>
+    {viewingId && <div className="customer-report-modal" role="dialog" aria-modal="true" aria-label="Relatório da consulta" onClick={() => setViewingId('')}>
+      <div className="customer-report-modal-card" onClick={event => event.stopPropagation()}>
+        <div className="customer-report-modal-head">
+          <strong><FileText size={17} /> Relatório da consulta</strong>
+          <div className="customer-report-modal-actions">
+            <button type="button" onClick={() => {
+              const frame = document.getElementById('customer-vehicle-report-frame') as HTMLIFrameElement | null;
+              if (frame?.contentWindow) { frame.contentWindow.focus(); frame.contentWindow.print(); }
+            }}>Imprimir</button>
+            <a className="customer-secondary-button" href={`/api/account/queries/${encodeURIComponent(viewingId)}/pdf`}>Baixar PDF</a>
+            <button type="button" onClick={() => setViewingId('')}>Fechar</button>
+          </div>
+        </div>
+        <iframe id="customer-vehicle-report-frame" src={`/api/account/queries/${encodeURIComponent(viewingId)}/report`} className="customer-report-modal-frame" title="Relatório da consulta" />
+      </div>
+    </div>}
   </section>;
 }
