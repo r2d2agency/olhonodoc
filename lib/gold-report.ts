@@ -1096,6 +1096,7 @@ export function buildData(response: CompanyResponse, plate: string, status: stri
       recall: recallSpec,
       recallDetalhes: recallItensSpec,
       indicioSinistro: indicioSpec,
+      indicioSinistroPositivo: indicioPosSpec,
       acidenteAvaria: acidentePos ? acidenteMsg : '',
       veiculoNacional,
       restricoesTexto: restricoesTextoSpec,

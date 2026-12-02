@@ -44,10 +44,11 @@ export const MODEL_HTML_TEMPLATE = `
 
   /* Alertas topo */
   .alertas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
-  .alerta{border:1px solid #991b1b;background:linear-gradient(145deg,#dc2626,#b91c1c);border-radius:12px;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px 12px;color:#fff;font-weight:800;font-size:10.5px;line-height:1.4;text-transform:uppercase;gap:10px;box-shadow:0 5px 14px rgba(127,29,29,.16)}
-  .alerta svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-  .alerta.atencao{background:#facc15;border:1px solid #ca8a04;color:#422006;box-shadow:0 5px 14px rgba(161,98,7,.14)}
-  .alerta.csv-selo{width:118px;min-width:118px;max-width:118px;min-height:118px;flex:0 0 118px;padding:10px;font-size:9px;line-height:1.3}
+  .alerta{border:1px solid var(--vermelho-borda);background:var(--vermelho-bg);border-radius:8px;min-height:58px;display:flex;align-items:center;justify-content:flex-start;text-align:left;padding:10px;color:var(--vermelho-escuro);font-weight:800;font-size:10.5px;line-height:1.4;text-transform:uppercase;gap:8px}
+  .alerta svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .alerta span{overflow-wrap:anywhere}
+  .alerta.atencao{background:#fffbeb;border:1px solid #fcd34d;color:#92400e}
+  .alerta.csv-selo{width:118px;min-width:118px;max-width:118px;min-height:118px;flex:0 0 118px;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:10px;font-size:9px;line-height:1.3}
   .alerta.ok{background:var(--verde-bg);border-color:var(--verde-borda);color:var(--verde-escuro)}
 
   /* Seções */
@@ -83,7 +84,7 @@ export const MODEL_HTML_TEMPLATE = `
   .registro .item .l{font-size:8.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
   .registro .item .v{font-size:10.5px;font-weight:700;text-transform:uppercase;min-height:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 
-  .status-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;row-gap:12px}
+  .status-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:14px;row-gap:10px}
   .status-grid .full{grid-column:1/-1}
   .st-item .l{font-weight:700;margin-bottom:6px}
   .st-item{border-bottom:1px dotted var(--borda);padding-bottom:6px;min-width:0}
@@ -95,6 +96,16 @@ export const MODEL_HTML_TEMPLATE = `
   .st-box.st-ok svg{fill:var(--verde)}
   .st-box.st-alerta{background:var(--vermelho-bg);border-color:var(--vermelho-borda);color:var(--vermelho-escuro)}
   .st-box.st-alerta svg{fill:var(--vermelho)}
+  .spec-status-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .status-card{display:flex;align-items:flex-start;gap:8px;min-width:0;border:1px solid;border-radius:7px;padding:10px 12px;break-inside:avoid}
+  .status-card svg{width:14px;height:14px;flex:none;margin-top:2px}
+  .status-card-content{min-width:0}
+  .status-card b{display:block;font-size:10.5px;line-height:1.4;overflow-wrap:anywhere}
+  .status-card span{display:block;margin-top:2px;font-size:9.5px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+  .status-card.st-ok{background:var(--verde-bg);border-color:var(--verde-borda);color:var(--verde-escuro)}
+  .status-card.st-ok svg{fill:var(--verde)}
+  .status-card.st-alerta{background:var(--vermelho-bg);border-color:var(--vermelho-borda);color:var(--vermelho-escuro)}
+  .status-card.st-alerta svg{fill:var(--vermelho)}
   .caixa-destaque{border:1px solid var(--borda-2);border-radius:10px;padding:14px;margin-bottom:14px}
 
   .destaque-positivo{border:1px solid var(--vermelho-borda);background:var(--vermelho-bg);color:var(--vermelho-escuro);border-radius:8px;padding:12px 14px;font-weight:700}
@@ -210,7 +221,7 @@ export const MODEL_HTML_TEMPLATE = `
   }
   @media screen and (max-width:720px){
     .alertas{grid-template-columns:repeat(2,1fr);gap:10px}
-    .campos,.status-grid,.registro,.odometro,.fipe-cards,.dup-grid,.spec-cards,.recall-cols{grid-template-columns:1fr !important}
+    .campos,.status-grid,.spec-status-grid,.registro,.odometro,.fipe-cards,.dup-grid,.spec-cards,.recall-cols{grid-template-columns:1fr !important}
     .spec-2col .campos,.spec-3col .campos{grid-template-columns:1fr !important}
     .pagina{padding:14px 10px 28px}
     .secao>.corpo{padding:12px}
@@ -242,7 +253,7 @@ export const MODEL_HTML_TEMPLATE = `
     .campo .v{text-align:left;flex:none;font-size:11px;line-height:1.45;overflow-wrap:anywhere;word-break:break-word}
     .spec-2col .campos{grid-template-columns:repeat(2,minmax(0,1fr)) !important;column-gap:18px}
     .registro{grid-template-columns:repeat(2,minmax(0,1fr)) !important;padding:8px;margin-bottom:6px}
-    .status-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;row-gap:6px}
+    .status-grid,.spec-status-grid{grid-template-columns:repeat(3,minmax(0,1fr)) !important;row-gap:6px}
     .odometro{grid-template-columns:1fr 1fr !important}
     .fipe-cards{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:6px;margin-bottom:8px}
     .caixa-destaque{padding:8px;margin-bottom:8px}
@@ -342,11 +353,25 @@ export const MODEL_HTML_TEMPLATE = `
 
   function stItem(rotulo, s, full) {
     var val = s && (s.valor || s.texto || s.titulo);
-    var valEhNadaConsta = /^(nada consta|nao consta|não consta|sem registro)$/i.test(String(val || '').trim());
-    var desc = (s && s.descricao) ? esc(s.descricao) : (val && s.status !== 'ok' ? esc(val) : (s && s.status === 'ok' && val && !valEhNadaConsta ? esc(val) : ''));
-    var box = '<div class="st-box ' + (s && s.status === "alerta" ? "st-alerta" : "st-ok") + '">' + ((s && s.status === "alerta") ? I.erro : I.ok) +
-      '<div><b>' + ((s && s.status === "alerta") ? esc(s.titulo || "Consta registro") : "Nada consta") + '</b>' + (desc ? '<span>' + desc + '</span>' : '') + '</div></div>';
+    var alerta = s && s.status === "alerta";
+    var texto = String(val || "").trim();
+    var textoGenerico = /^aten[cç][aã]o:\s*consta apontamento\b/i.test(texto);
+    var titulo = alerta ? (s.titulo || (textoGenerico || texto.length > 64 ? "Consta apontamento" : texto || "Consta registro")) : "Nada consta";
+    var detalhe = alerta && !textoGenerico && texto.length > 64 ? texto : (alerta && s.descricao ? String(s.descricao).trim() : "");
+    var box = '<div class="st-box ' + (alerta ? "st-alerta" : "st-ok") + '">' + (alerta ? I.erro : I.ok) +
+      '<div><b>' + esc(titulo) + '</b>' + (detalhe ? '<span>' + esc(detalhe) + '</span>' : '') + '</div></div>';
     return '<div class="st-item' + (full ? " full" : "") + '"><div class="l">' + esc(rotulo) + '</div>' + box + '</div>';
+  }
+
+  function compactStatusCard(rotulo, valor, positivo) {
+    var texto = String(valor || "").trim();
+    var generico = /^aten[cç][aã]o:\s*consta apontamento\b/i.test(texto);
+    var titulo = positivo ? (generico || texto.length > 64 ? "Consta apontamento" : texto || "Consta registro") : "Nada consta";
+    var detalhe = positivo && !generico && texto.length > 64 ? texto : "";
+    return '<div><div class="l" style="font-weight:700;margin-bottom:6px">' + esc(rotulo) + '</div>' +
+      '<div class="status-card ' + (positivo ? 'st-alerta' : 'st-ok') + '">' +
+      (positivo ? I.erro : I.ok) + '<div class="status-card-content"><b>' + esc(titulo) + '</b>' +
+      (detalhe ? '<span>' + esc(detalhe) + '</span>' : '') + '</div></div></div>';
   }
 
   function faixaStatus(s) {
@@ -543,7 +568,7 @@ export const MODEL_HTML_TEMPLATE = `
     if (d.spec) {
       var s = d.spec;
       var bandeira = function (rotulo, valor, positivo) {
-        return '<div class="st-item"><div class="l">' + esc(rotulo) + '</div><div class="v"' + (positivo ? ' style="color:var(--vermelho);font-weight:700"' : '') + '>' + esc(valor || 'Nada consta') + '</div></div>';
+        return compactStatusCard(rotulo, valor, positivo);
       };
       var blocoTitulo = function (texto, cor) {
         return '<div class="spec-titulo"' + (cor ? ' style="color:' + cor + '"' : '') + '>' + esc(texto) + '</div>';
@@ -560,10 +585,12 @@ export const MODEL_HTML_TEMPLATE = `
       // 4 + 5 — eixos só aparecem quando preenchidos
       var vn = s.veiculoNacional.filter(function (p) { return !/^Eixo (Traseiro Dif|auxiliar)$/.test(p[0]) || (p[1] && p[1] !== '0' && p[1] !== '-'); });
       h.push(secao("carro", "Informações do veículo - Base Nacional", campos(vn), { classe: 'spec-2col' }));
-      h.push(secao("info", "Restrições e outras informações", '<div class="texto-formatado">' + esc(s.restricoesTexto) + '</div>' +
-        '<div class="subtitulo" style="margin-top:12px">Queixa e histórico de roubo e furto</div>' +
-        bandeira('Queixa ativa', s.queixaAtiva ? 'Existe ocorrência de roubo e furto' : 'Não existe queixa de roubo e furto ativa', s.queixaAtiva) +
-        bandeira('Histórico', s.historicoRfAtivo ? 'Existe histórico de roubo e furto' : 'Não existe histórico de roubo e furto', s.historicoRfAtivo)));
+      h.push(secao("info", "Restrições e outras informações",
+        '<div class="spec-status-grid">' +
+        bandeira('Outras informações', s.restricoesTexto, s.restricoesTexto !== 'NADA CONSTA') +
+        bandeira('Queixa ativa', s.queixaAtiva ? 'Existe ocorrência de roubo e furto' : '', s.queixaAtiva) +
+        bandeira('Histórico de roubo e furto', s.historicoRfAtivo ? 'Existe histórico de roubo e furto' : '', s.historicoRfAtivo) +
+        '</div>'));
 
       // 6
       if (s.ocorrencias && s.ocorrencias.length) {
@@ -600,14 +627,16 @@ export const MODEL_HTML_TEMPLATE = `
       if (s.licenciamentoAno) h.push(secao("info", "Licenciamento", blocoTitulo('Ano de exercício do licenciamento: ' + s.licenciamentoAno)));
 
       // 13
-      h.push(secao("info", "Restrições", '<div class="spec-2col">' + s.restricoes.map(function (r) {
+      h.push(secao("info", "Restrições", '<div class="spec-status-grid">' +
+        bandeira('Indício de sinistro', s.indicioSinistro, s.indicioSinistroPositivo) +
+        s.restricoes.map(function (r) {
         return bandeira(r.rotulo, r.valor, r.positivo);
       }).join('') + '</div>'));
 
       // 14
       if (s.outrasRestricoes && s.outrasRestricoes.length) {
-        h.push(secao("info", "Outras restrições", '<div class="spec-2col">' + s.outrasRestricoes.map(function (v) {
-          return '<div class="v">' + esc(v) + '</div>';
+        h.push(secao("info", "Outras restrições", '<div class="spec-status-grid">' + s.outrasRestricoes.map(function (v) {
+          return bandeira('Outras', v, true);
         }).join('') + '</div>'));
       }
 
@@ -707,7 +736,9 @@ export const MODEL_HTML_TEMPLATE = `
 
       // 22-26 — comercialização com 4 blocos
       h.push(secao("carrinho", "Informações para comercialização",
-        blocoTitulo(s.leiloes.length ? 'CONSTA OFERTA EM LEILÃO' : 'NÃO CONSTA OFERTA EM LEILÃO PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS', s.leiloes.length ? 'var(--vermelho)' : 'var(--verde)') +
+        '<div class="spec-status-grid" style="margin-bottom:12px">' +
+        bandeira('Leilão', s.leiloes.length ? 'Consta oferta em leilão' : '', s.leiloes.length > 0) +
+        '</div>' +
         (s.leiloes.length ? '<div class="spec-leiloes">' + s.leiloes.map(function (l) {
           var leiloeiro = /^NC$/i.test(l.leiloeiro) ? 'N/C' : l.leiloeiro;
           return '<div class="spec-card spec-leilao"><div class="spec-2col">' +
@@ -869,7 +900,10 @@ export const MODEL_HTML_TEMPLATE = `
     }
 
     if (d.leilao !== undefined) {
-      var corpoLeilao = vazio(d.leilao) ? (d.leilaoStatus ? '<div class="caixa-destaque">' + stBox({status:"alerta", titulo: d.leilaoStatus, descricao:" "}) + '</div>' : stBox({ status: "ok" })) : registros(d.leilao, "Registros");
+      var leilaoPositivo = !vazio(d.leilao) || Boolean(d.leilaoStatus);
+      var corpoLeilao = '<div class="spec-status-grid" style="margin-bottom:12px">' +
+        compactStatusCard('Resultado', leilaoPositivo ? (d.leilaoStatus || 'Consta oferta em leilão') : '', leilaoPositivo) + '</div>' +
+        (vazio(d.leilao) ? '' : registros(d.leilao, "Detalhes do leilão"));
       h.push(secao("martelo", "Leilão", corpoLeilao));
     }
 
