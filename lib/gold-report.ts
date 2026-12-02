@@ -923,6 +923,14 @@ export function buildData(response: CompanyResponse, plate: string, status: stri
   };
   const intencaoGravameAtiva = Object.values(intencaoGravame).some(Boolean);
 
+  const flagPositivo = (valor: unknown) => typeof valor === 'boolean'
+    ? valor
+    : typeof valor === 'number'
+      ? valor > 0
+      : typeof valor === 'string' && isPositiveMsg(valor);
+  const vendaDiretaConsta = flagPositivo(asRecord(r.vendaDireta).constaVendaDireta) || flagPositivo(asRecord(r.vendaDireta).resposta);
+  const eventoCorporativoConsta = flagPositivo(asRecord(r.eventoCorporativo).constaEventoCorporativo) || flagPositivo(asRecord(r.eventoCorporativo).resposta);
+
   // 19. Gravame (layout A)
   const gravameFormatado = gravameRegs.map((g) => {
     const situacao = upper(g['Situacao'] || g['situacao'] || '');
@@ -1035,8 +1043,8 @@ export function buildData(response: CompanyResponse, plate: string, status: stri
     restricoes: restricoesStatus,
     restricoesTexto,
     comparativo,
-    vendaDireta: { tituloDaFaixa: 'Venda direta', status: (r.vendaDireta && (asRecord(r.vendaDireta).constaVendaDireta || isPositiveMsg(asRecord(r.vendaDireta).resposta))) ? 'alerta' : 'ok', titulo: (r.vendaDireta && isPositiveMsg(asRecord(r.vendaDireta).resposta)) ? norm(asRecord(r.vendaDireta).resposta) : (r.vendaDireta && asRecord(r.vendaDireta).constaVendaDireta ? 'Consta venda direta' : 'Nada consta') },
-    eventoCorporativo: { tituloDaFaixa: 'Evento corporativo', status: (r.eventoCorporativo && (asRecord(r.eventoCorporativo).constaEventoCorporativo || isPositiveMsg(asRecord(r.eventoCorporativo).resposta))) ? 'alerta' : 'ok', titulo: (r.eventoCorporativo && isPositiveMsg(asRecord(r.eventoCorporativo).resposta)) ? norm(asRecord(r.eventoCorporativo).resposta) : (r.eventoCorporativo && asRecord(r.eventoCorporativo).constaEventoCorporativo ? 'Consta evento corporativo' : 'Nada consta') },
+    vendaDireta: { tituloDaFaixa: 'Venda direta', status: vendaDiretaConsta ? 'alerta' : 'ok', titulo: isPositiveMsg(asRecord(r.vendaDireta).resposta) ? norm(asRecord(r.vendaDireta).resposta) : vendaDiretaConsta ? 'Consta venda direta' : 'Nada consta' },
+    eventoCorporativo: { tituloDaFaixa: 'Evento corporativo', status: eventoCorporativoConsta ? 'alerta' : 'ok', titulo: isPositiveMsg(asRecord(r.eventoCorporativo).resposta) ? norm(asRecord(r.eventoCorporativo).resposta) : eventoCorporativoConsta ? 'Consta evento corporativo' : 'Nada consta' },
     parecer,
     sinistroCortesia: { status: sinistroPos ? 'alerta' : 'ok', titulo: sinistroPos ? (sinistroTxt || 'Consta sinistro de indenização integral') : 'Nada consta', resposta: sinistroPos ? '' : sinistroTxt },
     indicioSinistroCortesia: { status: indicioPos ? 'alerta' : 'ok', titulo: indicioPos ? (indicioMsg || 'Consta indício de sinistro') : 'Nada consta', resposta: indicioPos ? '' : indicioMsg },
@@ -1124,8 +1132,8 @@ export function buildData(response: CompanyResponse, plate: string, status: stri
       leiloes: leiloesSpec,
       leilaoResposta,
       parecer: { nivel: parecer.nivel, resumo: parecer.resumo },
-      vendaDireta: { consta: Boolean(asRecord(r.vendaDireta).constaVendaDireta) },
-      eventoCorporativo: { consta: Boolean(asRecord(r.eventoCorporativo).constaEventoCorporativo) },
+      vendaDireta: { consta: vendaDiretaConsta },
+      eventoCorporativo: { consta: eventoCorporativoConsta },
       comercializacao: { consta: comercializacaoPos },
     },
   };

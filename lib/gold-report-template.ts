@@ -106,6 +106,8 @@ export const MODEL_HTML_TEMPLATE = `
   .status-card.st-ok svg{fill:var(--verde)}
   .status-card.st-alerta{background:var(--vermelho-bg);border-color:var(--vermelho-borda);color:var(--vermelho-escuro)}
   .status-card.st-alerta svg{fill:var(--vermelho)}
+  .status-card.st-atencao{background:#fffbeb;border-color:#fcd34d;color:#92400e}
+  .status-card.st-atencao svg{fill:#d97706}
   .caixa-destaque{border:1px solid var(--borda-2);border-radius:10px;padding:14px;margin-bottom:14px}
 
   .destaque-positivo{border:1px solid var(--vermelho-borda);background:var(--vermelho-bg);color:var(--vermelho-escuro);border-radius:8px;padding:12px 14px;font-weight:700}
@@ -383,14 +385,16 @@ export const MODEL_HTML_TEMPLATE = `
     return '<div class="st-item' + (full ? " full" : "") + '"><div class="l">' + esc(rotulo) + '</div>' + box + '</div>';
   }
 
-  function compactStatusCard(rotulo, valor, positivo) {
+  function compactStatusCard(rotulo, valor, positivo, atencao) {
     var texto = String(valor == null ? "" : valor).trim();
     var generico = /^aten[cç][aã]o:\s*consta apontamento\b/i.test(texto);
     var titulo = positivo ? (generico || texto.length > 64 ? "Consta apontamento" : texto || "Consta registro") : "Nada consta";
     var detalhe = texto && texto.toLowerCase() !== titulo.toLowerCase() ? texto : "";
+    var status = positivo ? (atencao ? "st-atencao" : "st-alerta") : "st-ok";
+    var icone = positivo ? (atencao ? I.triangulo : I.erro) : I.ok;
     return '<div><div class="l" style="font-weight:700;margin-bottom:6px">' + esc(rotulo) + '</div>' +
-      '<div class="status-card ' + (positivo ? 'st-alerta' : 'st-ok') + '">' +
-      (positivo ? I.erro : I.ok) + '<div class="status-card-content"><b>' + esc(titulo) + '</b>' +
+      '<div class="status-card ' + status + '">' +
+      icone + '<div class="status-card-content"><b>' + esc(titulo) + '</b>' +
       (detalhe ? '<span>' + esc(detalhe) + '</span>' : '') + '</div></div></div>';
   }
 
@@ -754,12 +758,26 @@ export const MODEL_HTML_TEMPLATE = `
           '</div>', { classe: "quebra" }));
       }
 
-      // 22-26 — comercialização com 4 blocos
+      // 22-26 — comercialização
+      var eventoCorporativoTexto = s.eventoCorporativo.consta
+        ? 'CONSTA EVENTO CORPORATIVO / REMARKETING AUTOMOTIVO'
+        : 'NÃO CONSTA EVENTO CORPORATIVO / REMARKETING AUTOMOTIVO PARA A PLACA ' + s.placa.replace(/-/g, '') + ' NAS BASES CONSULTADAS';
+      var vendaDiretaTexto = s.vendaDireta.consta
+        ? 'CONSTA HISTÓRICO DE VENDA DIRETA'
+        : 'NÃO CONSTA HISTÓRICO DE VENDA DIRETA PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS';
+      var comercializacaoStatusTexto = s.comercializacao.consta
+        ? 'CONSTA COMERCIALIZAÇÃO PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS'
+        : 'NÃO CONSTA COMERCIALIZAÇÃO PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS';
+      var comercializacaoMensagem = d.comercializacao && d.comercializacao.texto ? d.comercializacao.texto : 'Não informado';
       h.push(secao("carrinho", "Informações para comercialização",
         '<div class="spec-status-grid" style="margin-bottom:12px">' +
         bandeira('Leilão', s.leiloes.length
           ? (s.leilaoResposta || 'Consta oferta em leilão')
           : (s.leilaoResposta || 'NÃO CONSTA OFERTA EM LEILÃO PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS'), s.leiloes.length > 0) +
+        compactStatusCard('Evento corporativo / remarketing automotivo', eventoCorporativoTexto, s.eventoCorporativo.consta) +
+        compactStatusCard('Histórico de venda direta por maior oferta', vendaDiretaTexto, s.vendaDireta.consta) +
+        compactStatusCard('Histórico de comercialização por banco ou seguradora', comercializacaoStatusTexto, s.comercializacao.consta, s.comercializacao.consta) +
+        (!s.essencial ? compactStatusCard('Mensagem', comercializacaoMensagem, s.comercializacao.consta, true) : '') +
         '</div>' +
         (s.leiloes.length ? '<div class="spec-leiloes">' + s.leiloes.map(function (l) {
           var leiloeiro = /^NC$/i.test(l.leiloeiro) ? 'N/C' : l.leiloeiro;
@@ -776,14 +794,7 @@ export const MODEL_HTML_TEMPLATE = `
             return '<div class="spec-leilao-item"><b>' + esc(campo[0]) + '</b><div class="spec-leilao-value">' + esc(valor == null || String(valor).trim() === '' ? 'Não informado' : valor) + '</div></div>';
           }).join('') + '</div></div>';
         }).join('') + '</div>' : '') +
-        blocoTitulo('EVENTO CORPORATIVO/REMARKETING AUTOMOTIVO', s.eventoCorporativo.consta ? 'var(--vermelho)' : 'var(--verde)') +
-        '<div class="texto-formatado">' + (s.eventoCorporativo.consta ? 'CONSTA EVENTO CORPORATIVO' : 'NÃO CONSTA EVENTO CORPORATIVO / REMARKETING AUTOMOTIVO PARA A PLACA ' + s.placa.replace(/-/g, '') + ' NAS BASES CONSULTADAS') + '</div>' +
-        blocoTitulo('HISTÓRICO DE VENDA DIRETA POR MAIOR OFERTA', s.vendaDireta.consta ? 'var(--vermelho)' : 'var(--verde)') +
-        '<div class="texto-formatado">' + (s.vendaDireta.consta ? 'CONSTA HISTÓRICO DE VENDA DIRETA' : 'NÃO CONSTA HISTÓRICO DE VENDA DIRETA PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS') + '</div>' +
-        (!s.essencial ? miniBloco([
-          ['HISTÓRICO DE COMERCIALIZAÇÃO POR BANCO OU SEGURADORA', s.comercializacao.consta ? 'CONSTA COMERCIALIZAÇÃO PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS' : 'NÃO CONSTA COMERCIALIZAÇÃO PARA A PLACA ' + s.placa + ' NAS BASES CONSULTADAS'],
-          ['Mensagem', d.comercializacao && d.comercializacao.texto ? d.comercializacao.texto : 'Não informado']
-        ], s.comercializacao.consta) : '')));
+        ''));
 
       // 27 FIPE
       if (d.historicoFipe && !vazio(d.historicoFipe) && typeof d.historicoFipe === 'object' && !Array.isArray(d.historicoFipe) && d.historicoFipe.historico) {
