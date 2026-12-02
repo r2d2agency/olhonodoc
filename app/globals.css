@@ -701,7 +701,8 @@ footer.footer .brand img,.site-footer .brand img{width:auto !important;height:48
 
 .customer-mobile-menu-button{display:none}
 @media(max-width:760px){
-  .customer-sidebar{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 18px;background:#fff;box-shadow:0 4px 18px rgba(3,26,40,.08)}
+  .customer-layout{padding-top:64px}
+  .customer-sidebar{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;gap:12px;height:64px;padding:8px 18px;border:0;background:#fff;box-shadow:0 4px 18px rgba(3,26,40,.08)}
   .customer-brand{margin:0;padding:4px;background:transparent}
   .customer-brand img{height:46px!important}
   .customer-mobile-menu-button{display:grid;place-items:center;flex:none;width:40px;height:40px;border:1px solid #dce7ed;border-radius:8px;background:#fff;color:#17394c;cursor:pointer}

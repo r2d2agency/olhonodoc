@@ -210,7 +210,13 @@ export const MODEL_HTML_TEMPLATE = `
   }
   @media screen and (max-width:720px){
     .alertas{grid-template-columns:repeat(2,1fr);gap:10px}
-    .campos,.status-grid,.registro,.odometro{grid-template-columns:1fr}
+    .campos,.status-grid,.registro,.odometro,.fipe-cards,.dup-grid,.spec-cards,.recall-cols{grid-template-columns:1fr !important}
+    .spec-2col .campos,.spec-3col .campos{grid-template-columns:1fr !important}
+    .pagina{padding:14px 10px 28px}
+    .secao>.corpo{padding:12px}
+    .campo{flex-direction:column;align-items:flex-start;gap:2px}
+    .campo .v{text-align:left}
+    .cabecalho .info{min-width:0}
     table.comp{table-layout:auto}
     table.comp th,table.comp td{padding:8px}
   }

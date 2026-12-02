@@ -55,6 +55,7 @@ export const ESTADUAL_HTML_TEMPLATE = `
   .avisos{border-top:1px solid var(--borda);margin-top:12px;padding-top:20px}
   .avisos h3{font-size:13px;text-transform:uppercase;margin-bottom:12px}
   .avisos p{color:var(--muted);text-align:justify;margin-bottom:10px;font-size:10.5px;line-height:1.6}
+  @media screen and (max-width:640px){.pagina{padding:14px 10px 28px}.cabecalho .info{min-width:0}.secao>.corpo{padding:12px}.campos{grid-template-columns:1fr}.campo{flex-direction:column;align-items:flex-start;gap:2px}.campo .v{text-align:left}.spec-selos{justify-content:center}}
   @page{size:A4;margin:12mm 10mm}
   @media print{.toolbar{display:none}.pagina{max-width:none;padding:0}.campos{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}.campo{flex-direction:column;gap:2px;padding-bottom:4px}.campo .l{font-size:10px}.campo .v{text-align:left;font-size:11px;overflow-wrap:anywhere;word-break:break-word}}
 </style>
