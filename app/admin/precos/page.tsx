@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { centsToReais, reaisToCents } from '@/lib/admin/price-input';
 
 type Product = {
   id: string;
@@ -12,14 +13,6 @@ type Product = {
 };
 
 type PriceDraft = { price: string; promotionalPrice: string };
-
-const centsToReais = (cents: number) => (cents / 100).toFixed(2).replace('.', ',');
-const parseReais = (value: string): number | null => {
-  const normalized = value.trim().replace(/\./g, '').replace(',', '.');
-  if (!normalized) return null;
-  const amount = Number(normalized);
-  return Number.isFinite(amount) && amount >= 0 ? Math.round(amount * 100) : null;
-};
 
 export default function PricesPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -43,8 +36,8 @@ export default function PricesPage() {
 
   async function save(product: Product) {
     const draft = drafts[product.id];
-    const priceCents = parseReais(draft?.price || '');
-    const promotionalPriceCents = draft?.promotionalPrice?.trim() ? parseReais(draft.promotionalPrice) : null;
+    const priceCents = reaisToCents(draft?.price || '');
+    const promotionalPriceCents = draft?.promotionalPrice?.trim() ? reaisToCents(draft.promotionalPrice) : null;
     if (priceCents == null || (draft?.promotionalPrice?.trim() && promotionalPriceCents == null)) {
       setMessage('Informe valores válidos em reais.');
       return;
