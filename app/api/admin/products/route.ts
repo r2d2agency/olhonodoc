@@ -10,7 +10,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const user = await requireSuperadmin();
+  const user = await requireAdmin();
   if (!user) return NextResponse.json({ error: 'Acesso não autorizado.' }, { status: 403 });
   try {
     const body = await request.json().catch(() => null);
