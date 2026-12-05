@@ -205,7 +205,7 @@ export function ProductCard({ product, featured = false }: { product: CatalogPro
   const features = product.features || [];
   return <article className={`product-card ${featured ? 'featured' : ''}`}>
     {featured && <div className="featured-label">Mais completa</div>}
-    <div className="product-card-top"><span className="eyebrow"><ShieldCheck size={14}/> ANÁLISE OLHO NO DOC</span></div>
+    <div className="product-card-top"><span className="eyebrow"><ShieldCheck size={14}/> CONSULTA OLHO NO DOC</span></div>
     <h3>{product.shortName || product.name}</h3>
     <p>{product.description}</p>
     <Link className="product-card-request" href={`/consultas/${product.slug}`}>CONSULTAR AGORA</Link>
