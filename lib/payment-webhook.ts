@@ -172,19 +172,31 @@ export async function providerPaymentStatus(provider: string, externalId: string
     if (!config.mercadopago.accessToken) throw new Error('PROVIDER_STATUS_ERROR');
     const headers = { Authorization: `Bearer ${config.mercadopago.accessToken}` };
     const timeout = () => AbortSignal.timeout(5000);
-    // IDs de pagamento (PAY...) devem ser consultados direto em /v1/payments:
-    // tentar /v1/orders primeiro gera um 404 e duas chamadas, estourando o
-    // timeout do proxy no botão "Já paguei".
+    // IDs de pagamento da Orders API (PAY...) não existem em /v1/payments, que só
+    // aceita ids numéricos da API clássica: a consulta sempre volta 404. O status
+    // desse pagamento só é exposto dentro da order, então buscamos a order dona
+    // dele (providerOrderId salvo localmente) e lemos o pagamento correspondente.
     const isPaymentId = /^PAY/i.test(externalId);
     if (isPaymentId) {
-      const payRes = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(externalId)}`, { headers, signal: timeout() });
-      if (!payRes.ok) {
-        void logger.error('webhook.mercadopago.status_lookup_failed', { externalId, paymentsStatus: payRes.status });
+      const local = await prisma.payment.findFirst({
+        where: { provider, OR: [{ externalId }, { providerOrderId: externalId }] },
+        select: { providerOrderId: true },
+      });
+      const orderId = local?.providerOrderId && local.providerOrderId !== externalId ? local.providerOrderId : '';
+      if (!orderId) {
+        void logger.error('webhook.mercadopago.status_lookup_failed', { externalId, reason: 'missing_provider_order_id' });
         throw new Error('PROVIDER_STATUS_ERROR');
       }
-      const paymentData = await payRes.json();
-      void logger.info('webhook.mercadopago.status_from_payment', { externalId, providerStatus: paymentData.status });
-      return { status: normalizeProviderStatus(paymentData), data: paymentData };
+      const orderRes = await fetch(`https://api.mercadopago.com/v1/orders/${encodeURIComponent(orderId)}`, { headers, signal: timeout() });
+      if (!orderRes.ok) {
+        void logger.error('webhook.mercadopago.status_lookup_failed', { externalId, providerOrderId: orderId, ordersStatus: orderRes.status });
+        throw new Error('PROVIDER_STATUS_ERROR');
+      }
+      const data = await orderRes.json();
+      const payments: any[] = Array.isArray(data.transactions?.payments) ? data.transactions.payments : [];
+      const paymentData = payments.find(item => item?.id === externalId) || payments[0];
+      void logger.info('webhook.mercadopago.status_from_order', { externalId, providerOrderId: orderId, orderStatus: data.status, providerStatus: paymentData?.status, statusDetail: paymentData?.status_detail });
+      return { status: normalizeProviderStatus(paymentData), data };
     }
     let response = await fetch(`https://api.mercadopago.com/v1/orders/${encodeURIComponent(externalId)}`, { headers, signal: timeout() });
     if (response.ok) {
