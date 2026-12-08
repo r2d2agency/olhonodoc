@@ -138,6 +138,14 @@ export async function processPaymentEvent(provider: string, externalEventId: str
     }
   }
   const orderStatus = orderStatusForPayment(normalizedStatus);
+  if (payment.status === normalizedStatus && normalizedStatus === 'PENDING') {
+    // Notificação que só confirma que continua pendente: não é regressão.
+    await prisma.$transaction([
+      prisma.payment.update({ where: { id: payment.id }, data: { lastSyncedAt: new Date() } }),
+      prisma.paymentEvent.update({ where: { id: event.id }, data: { status: 'IGNORED', processedAt: new Date(), error: null } }),
+    ]);
+    return { unchanged: true };
+  }
   const applied = canApplyStatus(payment.status, normalizedStatus);
   if (!applied) {
     void logger.warn('webhook.payment.status_regression_ignored', { provider, externalPaymentIds: ids, current: payment.status, incoming: normalizedStatus, eventType });
