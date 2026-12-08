@@ -3,6 +3,18 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { getPaymentConfiguration, normalizeProviderStatus, type NormalizedPaymentStatus } from '@/lib/payment-provider';
 import { submitOrderToCompany } from '@/lib/company-query';
 import { logger } from '@/lib/logger';
+import { recordOrderEvent } from '@/lib/order-audit';
+
+const paymentStatusLabel: Record<string, string> = {
+  PENDING: 'pendente', IN_PROCESS: 'em processamento', AUTHORIZED: 'autorizado', APPROVED: 'aprovado',
+  REJECTED: 'recusado', CANCELLED: 'cancelado', EXPIRED: 'expirado', REFUNDED: 'estornado', CHARGEBACK: 'contestado (chargeback)',
+};
+
+function eventSourceLabel(eventType?: string) {
+  if (eventType === 'status_check') return 'consulta pela tela do cliente';
+  if (eventType === 'reconciliation') return 'conciliação automática';
+  return eventType ? `webhook ${eventType}` : 'webhook';
+}
 
 function safeEqual(left: string, right: string) {
   const a = Buffer.from(left); const b = Buffer.from(right);
@@ -130,6 +142,7 @@ export async function processPaymentEvent(provider: string, externalEventId: str
   if (!applied) {
     void logger.warn('webhook.payment.status_regression_ignored', { provider, externalPaymentIds: ids, current: payment.status, incoming: normalizedStatus, eventType });
     await prisma.paymentEvent.update({ where: { id: event.id }, data: { status: 'IGNORED', processedAt: new Date(), error: `regressão: ${payment.status} -> ${normalizedStatus}` } });
+    await recordOrderEvent(payment.orderId, { source: 'webhook', type: 'payment.status_regression_ignored', level: 'warn', message: `Notificação ignorada: tentaria voltar o pagamento de ${paymentStatusLabel[payment.status] || payment.status} para ${paymentStatusLabel[normalizedStatus] || normalizedStatus} (${eventSourceLabel(eventType)}).`, data: { from: payment.status, to: normalizedStatus, eventType }, dedupeMs: 60 * 60 * 1000 });
     return { ignored: true };
   }
   await prisma.$transaction(async tx => {
@@ -157,6 +170,16 @@ export async function processPaymentEvent(provider: string, externalEventId: str
     }
     await tx.paymentEvent.update({ where: { id: event.id }, data: { status: orderStatus ? 'PROCESSED' : 'IGNORED', processedAt: new Date(), error: null } });
   });
+  if (payment.status !== normalizedStatus) {
+    const origin = eventSourceLabel(eventType);
+    await recordOrderEvent(payment.orderId, {
+      source: eventType === 'status_check' || eventType === 'reconciliation' ? 'payment' : 'webhook',
+      type: 'payment.status_changed',
+      level: ['REJECTED', 'CANCELLED', 'EXPIRED', 'REFUNDED', 'CHARGEBACK'].includes(normalizedStatus) ? 'warn' : 'info',
+      message: `Pagamento ${paymentStatusLabel[payment.status] || payment.status} → ${paymentStatusLabel[normalizedStatus] || normalizedStatus} (${origin}).${orderStatus === 'PAID' ? ' Pedido marcado como pago.' : orderStatus ? ` Pedido: ${orderStatus}.` : ''}`,
+      data: { paymentId: payment.id, externalIds: ids, from: payment.status, to: normalizedStatus, eventType },
+    });
+  }
   if (orderStatus === 'PAID') {
     // Não aguarda a Company: chamada pelo botão "Já paguei" e pelo webhook,
     // uma chamada lenta travaria a resposta HTTP e o proxy retornaria 502 HTML.

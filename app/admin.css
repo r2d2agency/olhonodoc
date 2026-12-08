@@ -192,3 +192,50 @@
 .admin-product-order-row small{color:#7a8a93;font-size:.7rem}
 .admin-product-order-row button{display:grid;place-items:center;width:34px;height:34px;border:1px solid #d7e3e8;border-radius:6px;background:#fff;color:#0b6e9c;cursor:pointer}
 .admin-product-order-row button:disabled{opacity:.35;cursor:not-allowed}
+
+/* Auditoria do pedido (drawer em /admin/pedidos) */
+.admin-audit-open{display:inline-block;margin-top:6px;padding:0;border:0;background:none;color:#0b7f5c;font-size:.68rem;font-weight:700;cursor:pointer;text-decoration:underline}
+.admin-audit-overlay{position:fixed;inset:0;z-index:80;display:flex;justify-content:flex-end;background:rgba(10,30,42,.38)}
+.admin-audit-drawer{display:flex;flex-direction:column;gap:14px;width:min(720px,100%);height:100%;min-width:0;padding:22px;overflow-y:auto;background:#f6f9fa;box-shadow:-12px 0 36px rgba(10,30,42,.18)}
+.admin-audit-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0}
+.admin-audit-header h2{margin:4px 0 0;color:#10202d;font-size:1.3rem}
+.admin-audit-header-actions{display:flex;align-items:center;gap:8px}
+.admin-audit-close{display:grid;place-items:center;width:38px;height:38px;border:1px solid #dce7ed;border-radius:8px;background:#fff;color:#355361;cursor:pointer}
+.admin-audit-diagnosis{padding:14px 16px;border:1px solid #dce7ed;border-left-width:4px;border-radius:10px;background:#fff}
+.admin-audit-diagnosis strong{display:block;color:#10202d;font-size:.92rem}
+.admin-audit-diagnosis p{margin:5px 0 0;color:#4d6370;font-size:.78rem;line-height:1.5}
+.admin-audit-diagnosis.is-success{border-left-color:#16a36f}.admin-audit-diagnosis.is-info{border-left-color:#2a7fb8}.admin-audit-diagnosis.is-warn{border-left-color:#d49a1c}.admin-audit-diagnosis.is-error{border-left-color:#c8443a;background:#fffafa}
+.admin-audit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.admin-audit-grid>*{min-width:0}
+.admin-audit-card{min-width:0;padding:16px;border:1px solid #e1e8ed;border-radius:10px;background:#fff}
+.admin-audit-card h3{margin:0 0 10px;color:#173e50;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
+.admin-audit-card dl{display:grid;grid-template-columns:90px minmax(0,1fr);gap:7px 10px;margin:0;font-size:.74rem}
+.admin-audit-card dt{color:#7b8d97}
+.admin-audit-card dd{min-width:0;margin:0;color:#2d4654;overflow-wrap:anywhere}
+.admin-audit-card dd small{display:block;margin-top:2px;color:#82929c;font-size:.68rem}
+.admin-audit-alert{color:#b3372f!important}
+.admin-audit-empty{margin:0;color:#7b8d97;font-size:.75rem}
+.admin-audit-payment{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:10px;padding:10px 0;border-top:1px solid #edf1f3}
+.admin-audit-payment:first-of-type{border-top:0}
+.admin-audit-payment>div{display:grid;gap:3px;min-width:0}
+.admin-audit-payment strong{color:#244253;font-size:.78rem}
+.admin-audit-payment small{color:#7b8d97;font-size:.68rem;overflow-wrap:anywhere}
+.admin-audit-payment-status{justify-items:end;text-align:right}
+.admin-audit-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.admin-audit-pill{display:inline-block;padding:4px 8px;border-radius:999px;font-size:.66rem;font-weight:800}
+.admin-audit-pill.is-success{background:#e6f7ef;color:#087c52}.admin-audit-pill.is-warn{background:#fff4dc;color:#9b6910}.admin-audit-pill.is-error{background:#fdecea;color:#a3443c}
+.admin-audit-timeline{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.admin-audit-timeline li{position:relative;min-width:0;padding:10px 0 12px 18px;border-left:2px solid #e3ebef}
+.admin-audit-timeline li::before{content:'';position:absolute;top:14px;left:-6px;width:10px;height:10px;border-radius:50%;background:#2a7fb8;box-shadow:0 0 0 3px #fff}
+.admin-audit-timeline li.is-success::before{background:#16a36f}.admin-audit-timeline li.is-warn::before{background:#d49a1c}.admin-audit-timeline li.is-error::before{background:#c8443a}
+.admin-audit-timeline li.is-error p{color:#a3443c}
+.admin-audit-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:#7b8d97;font-size:.66rem}
+.admin-audit-source,.admin-audit-actor{padding:2px 7px;border-radius:999px;background:#eef3f5;color:#4d6370;font-weight:700}
+.admin-audit-actor{background:#eaf3fb;color:#1f5f8c}
+.admin-audit-timeline p{margin:5px 0 0;color:#244253;font-size:.78rem;line-height:1.45;overflow-wrap:anywhere}
+.admin-audit-timeline small{display:block;margin-top:3px;color:#7b8d97;font-size:.7rem;overflow-wrap:anywhere}
+.admin-audit-timeline details{margin-top:5px;font-size:.68rem;color:#4d6370}
+.admin-audit-timeline summary{cursor:pointer;font-weight:700}
+.admin-audit-timeline pre{max-width:100%;margin:6px 0 0;padding:8px;overflow-x:auto;border-radius:6px;background:#f3f6f8;font-size:.66rem;white-space:pre-wrap;word-break:break-all}
+.admin-audit-footnote{margin:10px 0 0;color:#8a98a2;font-size:.66rem}
+@media(max-width:760px){.admin-audit-drawer{padding:16px}.admin-audit-grid{grid-template-columns:minmax(0,1fr)}.admin-audit-payment{grid-template-columns:minmax(0,1fr)}.admin-audit-payment-status{justify-items:start;text-align:left}.admin-audit-card dl{grid-template-columns:80px minmax(0,1fr)}}

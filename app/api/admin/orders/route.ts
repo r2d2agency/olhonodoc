@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { requireAdmin, requireSuperadmin } from '@/lib/auth';
 import { syncRedemptionCount } from '@/lib/coupons';
 import { submitOrderToCompany } from '@/lib/company-query';
+import { recordOrderEvent } from '@/lib/order-audit';
 
 export async function GET(request: Request) {
   const user = await requireAdmin();
@@ -32,11 +33,14 @@ export async function PATCH(request: Request) {
       }
       return { updated, previousStatus: existing.status };
     });
+    if (order.previousStatus !== body.status) {
+      await recordOrderEvent(order.updated.id, { source: 'admin', type: 'admin.status_changed', level: 'warn', message: `Status alterado manualmente de ${order.previousStatus} para ${body.status}.`, actor: user.email || user.id, data: { from: order.previousStatus, to: body.status } });
+    }
     if (body.status === 'PAID' && order.previousStatus !== 'PAID') {
       // Mesmo comportamento do webhook: pedido pago dispara a consulta na Company.
       // Não aguarda para não travar a resposta; erros ficam na consulta e podem
       // ser reenviados pelo botão "Enviar p/ Company".
-      void submitOrderToCompany(order.updated.id).catch(error => console.error('Admin order dispatch failed', error));
+      void submitOrderToCompany(order.updated.id, { actor: user.email || user.id }).catch(error => console.error('Admin order dispatch failed', error));
     }
     return NextResponse.json({ data: order.updated });
   } catch (error) { if (error instanceof Error && error.message === 'NOT_FOUND') return NextResponse.json({ error: 'Pedido não encontrado.' }, { status: 404 }); if (error instanceof Error && error.message === 'INVALID_TRANSITION') return NextResponse.json({ error: 'Transição de status não permitida.' }, { status: 409 }); console.error('Admin order update failed', error); return NextResponse.json({ error: 'Não foi possível atualizar o pedido.' }, { status: 400 }); }

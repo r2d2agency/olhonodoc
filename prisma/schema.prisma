@@ -264,9 +264,28 @@ model Order {
   redemption     CouponRedemption?
   query          VehicleQuery?
   payments       Payment[]
+  auditEvents    OrderAuditEvent[]
 
   @@index([plate])
   @@index([status])
+}
+
+/// Trilha de auditoria por pedido: cada passo do checkout, pagamento, consulta
+/// na Company e ação do admin, para diagnosticar um pedido sem ler o log geral.
+model OrderAuditEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  source    String   // checkout | payment | webhook | company | admin | system
+  type      String   // identificador estável, ex.: payment.pix.created
+  level     String   @default("info") // info | warn | error
+  message   String
+  data      Json?
+  actor     String?  // e-mail do admin ou "cliente" / "sistema"
+  createdAt DateTime @default(now())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+  @@index([type])
 }
 
 model Payment {

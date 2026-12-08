@@ -3,6 +3,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { processPaymentEvent, providerPaymentStatus } from '@/lib/payment-webhook';
 import { logger, logRequest } from '@/lib/logger';
+import { recordOrderEvent } from '@/lib/order-audit';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +32,14 @@ export const GET = logRequest('checkout.payment-status', async (request: Request
     if (!payment) return NextResponse.json({ error: 'Ainda não há pagamento para este pedido.' }, { status: 404 });
     if (!payment.externalId) return NextResponse.json({ data: { status: 'PENDING', orderStatus: order.status } });
 
-    const providerResult = await providerPaymentStatus(payment.provider, payment.externalId);
+    let providerResult: Awaited<ReturnType<typeof providerPaymentStatus>>;
+    try {
+      providerResult = await providerPaymentStatus(payment.provider, payment.externalId);
+    } catch (lookupError) {
+      // Deduplicado: a tela do Pix consulta a cada 5s e repetiria o mesmo erro.
+      await recordOrderEvent(order.id, { source: 'payment', type: 'payment.status_lookup.failed', level: 'error', message: `Não foi possível consultar o status no ${payment.provider} (${lookupError instanceof Error ? lookupError.message : 'erro'}).`, data: { paymentId: payment.id, externalId: payment.externalId }, dedupeMs: 15 * 60 * 1000 });
+      throw lookupError;
+    }
     const eventId = `status-check:${payment.id}:${providerResult.status}:${payment.externalId}`;
     const outcome = await processPaymentEvent(payment.provider, eventId, payment.externalId, providerResult.status, providerResult.data, 'status_check');
     const updated = await prisma.order.findUnique({ where: { id: order.id }, select: { status: true } });

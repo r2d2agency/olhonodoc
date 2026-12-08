@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { validMercadoPagoSignature, processPaymentEvent, providerPaymentStatus } from '@/lib/payment-webhook';
 import { logger, logRequest } from '@/lib/logger';
+import { recordEventByExternalPayment } from '@/lib/order-audit';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,6 +44,7 @@ const POST = logRequest('webhook.mercadopago', async (request: Request) => {
     return NextResponse.json({ ok: true, outcome });
   } catch (error) {
     void logger.error('webhook.mercadopago.failed', { dataId, eventType, eventId, message: error instanceof Error ? error.message : 'erro' });
+    await recordEventByExternalPayment('mercadopago', [dataId, typeof body?.data?.order?.id === 'string' ? body.data.order.id : ''], { source: 'webhook', type: 'webhook.mercadopago.failed', level: 'error', message: `Notificação do Mercado Pago recebida, mas não processada (${error instanceof Error ? error.message : 'erro'}). O Mercado Pago vai reenviar.`, data: { dataId, eventType, eventId }, dedupeMs: 15 * 60 * 1000 });
     return NextResponse.json({ error: 'Não foi possível processar o evento.' }, { status: 502 });
   }
 });
