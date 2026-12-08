@@ -21,6 +21,8 @@ RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 # próprio, antes do COPY . ., para não baixar ~150 MB a cada commit.
 FROM deps AS chrome
 ENV PUPPETEER_CACHE_DIR=/opt/puppeteer
+# O @puppeteer/browsers precisa do unzip do sistema para extrair o Chrome.
+RUN apt-get update && apt-get install -y --no-install-recommends unzip ca-certificates && rm -rf /var/lib/apt/lists/*
 # deps define PUPPETEER_SKIP_DOWNLOAD=true; aqui o download é justamente o objetivo.
 RUN env -u PUPPETEER_SKIP_DOWNLOAD npx puppeteer browsers install chrome
 
