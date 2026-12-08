@@ -4,3 +4,14 @@ node_modules
 .env*
 !.env.example
 npm-debug.log*
+
+# Não usados no build nem em runtime: só aumentam o contexto enviado ao Docker
+# e invalidam o cache do COPY . . quando mudam.
+docs
+_modeloimg
+*.log
+*.tsbuildinfo
+olho-no-doc-modelo.html
+consultas-tab.txt
+.claude
+CLAUDE.md
