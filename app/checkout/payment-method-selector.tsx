@@ -65,18 +65,51 @@ export default function PaymentMethodSelector({ orderId, publicKey, amountCents,
     finally { setLoading(false); }
   }
 
+  async function fetchPaymentStatus() {
+    const response = await fetch(`/api/checkout/payment-status?orderId=${encodeURIComponent(orderId)}`, { cache: 'no-store' });
+    const raw = await response.text();
+    let body: any = {};
+    try { body = raw ? JSON.parse(raw) : {}; } catch { throw new Error(`HTTP ${response.status} — resposta não-JSON do servidor: ${raw.slice(0, 200) || '(corpo vazio)'}.`); }
+    if (!response.ok) throw new Error(body.error || 'Não foi possível consultar o status do pagamento.');
+    return body.data?.status as string | undefined;
+  }
+
+  // Pix é confirmado em segundos: enquanto o QR Code estiver na tela, consulta o
+  // status em segundo plano e avança sozinho quando o pagamento for aprovado.
+  // Falhas pontuais são ignoradas; o botão "Já paguei" continua como alternativa.
+  useEffect(() => {
+    if (selected !== 'pix' || !pixData || successMethod) return;
+    const startedAt = Date.now();
+    const MAX_POLLING_MS = 30 * 60 * 1000;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
+      if (stopped) return;
+      if (document.visibilityState === 'visible') {
+        try {
+          const status = await fetchPaymentStatus();
+          if (stopped) return;
+          if (status === 'APPROVED') { setSuccessMethod('pix'); return; }
+          if (['REJECTED', 'CANCELLED', 'EXPIRED', 'REFUNDED', 'CHARGEBACK'].includes(status || '')) {
+            setError('O pagamento não foi aprovado. Confira os dados ou tente outro método de pagamento.');
+            return;
+          }
+        } catch { /* tenta de novo no próximo ciclo */ }
+      }
+      if (Date.now() - startedAt < MAX_POLLING_MS) timer = setTimeout(tick, 5000);
+    };
+    timer = setTimeout(tick, 5000);
+    return () => { stopped = true; if (timer) clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, pixData, successMethod, orderId]);
+
   /** "Já paguei" consulta o status real no provedor antes de liberar o cliente. */
   async function confirmOfflinePayment() {
     setChecking(true); setError('');
     try {
-      const response = await fetch(`/api/checkout/payment-status?orderId=${encodeURIComponent(orderId)}`, { cache: 'no-store' });
-      const raw = await response.text();
-      let body: any = {};
-      try { body = raw ? JSON.parse(raw) : {}; } catch { throw new Error(`HTTP ${response.status} — resposta não-JSON do servidor: ${raw.slice(0, 200) || '(corpo vazio)'}.`); }
-      if (!response.ok) throw new Error(body.error || 'Não foi possível consultar o status do pagamento.');
-      const status = body.data?.status;
+      const status = await fetchPaymentStatus();
       if (status === 'APPROVED') { setSuccessMethod('pix'); return; }
-      if (['REJECTED', 'CANCELLED', 'EXPIRED', 'REFUNDED', 'CHARGEBACK'].includes(status)) {
+      if (['REJECTED', 'CANCELLED', 'EXPIRED', 'REFUNDED', 'CHARGEBACK'].includes(status || '')) {
         throw new Error('O pagamento não foi aprovado. Confira os dados ou tente outro método de pagamento.');
       }
       throw new Error('Pagamento ainda não confirmado pelo banco. Aguarde alguns minutos e clique em "Já paguei" novamente.');
@@ -99,6 +132,7 @@ export default function PaymentMethodSelector({ orderId, publicKey, amountCents,
         {pixData.qrCodeBase64 && <img src={`data:image/png;base64,${pixData.qrCodeBase64}`} alt="QR Code Pix" className="checkout-pix-qr" />}
         {pixData.qrCode && <textarea readOnly value={pixData.qrCode} className="checkout-pix-code" rows={4} />}
         <p className="checkout-hint">Escaneie o QR Code com o app do seu banco para pagar. A confirmação é automática.</p>
+        {!error && <div className="checkout-aggregate-status" role="status"><LoaderCircle size={16} className="spin" /> Aguardando a confirmação do pagamento…</div>}
         {error && <p className="form-error">{error}</p>}
         <button className="button" onClick={confirmOfflinePayment} disabled={checking}>
           {checking ? <LoaderCircle className="spin" size={17} /> : <LockKeyhole size={17} />}
